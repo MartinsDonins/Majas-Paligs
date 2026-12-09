@@ -1,0 +1,21 @@
+{
+    "parking.find.tabs_label": "Что ищете?",
+    "parking.find.tab_plate": "Номер машины",
+    "parking.find.tab_guest": "Гостевой пропуск",
+    "parking.find.registered_hint": "Машина есть в списке пропусков дома.",
+    "parking.guest.question": "Машина стоит с гостевым пропуском?",
+    "parking.guest.intro": "Введите номер гостевого пропуска за стеклом и номер машины. Так дом видит, не пользуется ли гостевым пропуском всё время одна и та же машина.",
+    "parking.guest.number": "Номер гостевого пропуска",
+    "parking.guest.number_help": "Как на пропуске, например, V-0123.",
+    "parking.guest.number_invalid": "Введите номер пропуска (до 32 знаков).",
+    "parking.guest.submit": "Отметить",
+    "parking.guest.thanks": "Спасибо, отмечено",
+    "parking.guest.permit_found": "Этот гостевой пропуск есть в списке дома.",
+    "parking.guest.permit_not_found": "Такого гостевого пропуска в списке дома нет. Проверьте номер — или пропуск недействителен.",
+    "parking.guest.logged": "Квартира не показывается. Отметку видят только ответственный за парковку и администратор.",
+    "parking.guest.privacy": "Номер машины хранится в зашифрованном виде и не привязывается к пропуску. Каждая отметка записывается и входит в лимит поисков.",
+    "parking.guest.again": "Отметить ещё одну",
+    "enum.lookup_reason.guest_report": "Отметка гостевого пропуска",
+    "enum.observation_source.resident": "Житель",
+    "audit.action.permit.guest_report": "Житель отметил гостевой пропуск (нет в реестре)"
+}

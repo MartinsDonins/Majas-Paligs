@@ -14,7 +14,7 @@ use Database\Seeders\LegalNoticeSeeder;
  * the plate travels as an action argument and never sits in a Livewire snapshot, the yes/no result, the offline
  * state, "Ziņot par nezināmu auto" with a photo decoded and re-encoded to JPEG in the browser canvas (and the
  * friendly message for a format the browser cannot decode — HEIC outside iOS Safari), and the live rate-limit
- * countdown on the 6th lookup in an hour. Synthetic plates only (AB1234, ZZ0001, …).
+ * countdown once the hour's quota is used up. Synthetic plates only (AB1234, ZZ0001, …).
  */
 beforeEach(function (): void {
     (new LegalNoticeSeeder)->run();
@@ -83,9 +83,9 @@ it('checks plates, reports an unknown car with a canvas-converted photo and show
     $page->assertDontSee('Dz. 9')->assertDontSee('AB1234');
     expect(snapshotsContain($page, 'AB1234'))->toBeFalse();
 
-    // 4. Use up the hour (5 per user, the sighting counted too) and hit the friendly countdown on the next try.
+    // 4. Use up the hour (15 per user since R4, the sighting counted too) and hit the friendly countdown on the next try.
     $used = 3; // lookup, sighting, lookup
-    for ($i = $used; $i < 5; $i++) {
+    for ($i = $used; $i < 15; $i++) {
         inBuilding($this->b, fn () => app(PlateLookupService::class)->lookup($this->resident, 'CD10'.$i, LookupReason::UnknownCar));
     }
     $page->press(__('parking.lookup.again'))->waitForText(__('parking.lookup.question'));

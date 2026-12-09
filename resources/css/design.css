@@ -1,0 +1,87 @@
+/*
+ * R4 design pass (owner request 2026-12-09: "pamatā labi lietojams telefonā, bet arī datorā"). Additions on top of
+ * DESIGN-SYSTEM §5 — large tap targets, one card language, calm tabs — kept in their own file so the base sheet stays
+ * as reviewed. Tokens only (tokens.css); rem-based so senior mode / 200 % text scale everything.
+ */
+@layer components {
+    /* Bigger primary actions on the parking flows (thumb-sized, still one line in RU at 320 px). */
+    .btn-lg {
+        min-height: 60px;
+        font-size: var(--text-lg);
+        border-radius: var(--radius-md);
+    }
+
+    .input-lg {
+        min-height: 60px;
+        font-size: var(--text-xl);
+        font-weight: 700;
+        letter-spacing: .06em;
+        text-transform: uppercase;
+        text-align: center;
+    }
+
+    /* Tabs built on .segmented (heating.css): the selected tab looks like a pressed segment. */
+    .segmented > [aria-selected="true"] {
+        background: var(--color-surface);
+        box-shadow: var(--shadow-1);
+        color: var(--color-accent);
+        outline: 1px solid var(--color-line);
+    }
+
+    /* Optional extras behind a plain disclosure (labelled, 48 px summary, chevron that turns). */
+    .disclosure > summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        min-height: 48px;
+        padding: 4px 0;
+        color: var(--color-fg-muted);
+        font-weight: 600;
+        cursor: pointer;
+        list-style: none;
+    }
+
+    .disclosure > summary::-webkit-details-marker { display: none; }
+
+    .disclosure > summary::after {
+        content: "";
+        width: 10px;
+        height: 10px;
+        border-right: 2px solid currentColor;
+        border-bottom: 2px solid currentColor;
+        transform: rotate(45deg);
+        transition: transform var(--motion-fast) ease-out;
+        flex-shrink: 0;
+    }
+
+    .disclosure[open] > summary::after { transform: rotate(-135deg); }
+
+    /* Guest-permit report: the thank-you card is calm, never success-green for the plate. */
+    .lookup-result[data-result="noted"] .lookup-icon { color: var(--color-accent); }
+
+    /* Section heading above a group of cards / rows. */
+    .section-title {
+        font-size: var(--text-sm);
+        font-weight: 700;
+        letter-spacing: .02em;
+        text-transform: uppercase;
+        color: var(--color-fg-muted);
+    }
+
+    /* A tappable row inside a card: whole row is the target (≥ 56 px), icon + label + chevron. */
+    .row-link {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 56px;
+        padding: 10px 4px;
+        color: var(--color-fg);
+        text-decoration: none;
+        border-bottom: 1px solid var(--color-line);
+    }
+
+    .row-link:last-child { border-bottom: 0; }
+    .row-link:hover { background: var(--color-surface-2); }
+}

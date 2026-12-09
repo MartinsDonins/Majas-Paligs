@@ -38,6 +38,15 @@ final class PermitPolicy
         return $this->residentParking() && $this->approvedIn($user, (int) $apartment->id) !== null;
     }
 
+    /**
+     * R4 "Atrodi caurlaidi" → "Viesa caurlaide": an APPROVED member reports a car standing with a guest permit
+     * (GuestPermitReportService) — resident parking live (L2 + module), like the plate lookup.
+     */
+    public function reportGuest(User $user): bool
+    {
+        return $this->residentParking() && $this->isApprovedMember($user);
+    }
+
     public function create(User $user): bool
     {
         return $this->isParkingStaff($user);

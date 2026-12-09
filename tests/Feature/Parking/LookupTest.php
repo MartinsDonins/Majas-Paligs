@@ -74,28 +74,28 @@ it('logs every lookup in plate_lookups with the bidx (never the plate) and the r
         ->and(json_encode($rows->toArray()))->not->toContain('AB1234');
 });
 
-it('shows the friendly countdown on the 6th lookup in an hour (AC 4) and enforces the daily quota', function (): void {
-    for ($i = 0; $i < 5; $i++) {
+it('shows the friendly countdown on the 16th lookup in an hour (AC 4, R4 default 15/h) and enforces the daily quota', function (): void {
+    for ($i = 0; $i < 15; $i++) {
         expect(lookup($this, 'AB1234')->ok())->toBeTrue();
     }
-    $sixth = lookup($this, 'AB1234');
-    expect($sixth->status)->toBe(LookupResult::RATE_LIMITED)->and($sixth->retryAfter)->toBeGreaterThan(3000);
+    $next = lookup($this, 'AB1234');
+    expect($next->status)->toBe(LookupResult::RATE_LIMITED)->and($next->retryAfter)->toBeGreaterThan(3000);
 
     inBuilding($this->b, fn () => Livewire::actingAs($this->resident)->test(Lookup::class)
         ->call('check', 'AB1234')
         ->assertSet('registered', null)
         ->assertSee(__('parking.retry.title')));
 
-    // Day quota: 20 per user — travel past the hour windows.
+    // Day quota: 60 per user — travel past the hour windows.
     for ($h = 1; $h <= 3; $h++) {
         $this->travel(61)->minutes();
-        for ($i = 0; $i < 5; $i++) {
+        for ($i = 0; $i < 15; $i++) {
             lookup($this, 'CD'.$h.$i);
         }
     }
     $this->travel(61)->minutes();
     expect(lookup($this, 'EF0001')->status)->toBe(LookupResult::RATE_LIMITED);
-    expect(inBuilding($this->b, fn () => PlateLookup::query()->count()))->toBe(20);
+    expect(inBuilding($this->b, fn () => PlateLookup::query()->count()))->toBe(60);
 });
 
 it('enforces the building quota and alerts officer + elders at 50 % and 100 % with counts only', function (): void {

@@ -1,0 +1,21 @@
+{
+    "parking.find.tabs_label": "Ko meklējat?",
+    "parking.find.tab_plate": "Auto numurs",
+    "parking.find.tab_guest": "Viesa caurlaide",
+    "parking.find.registered_hint": "Auto ir mājas caurlaižu sarakstā.",
+    "parking.guest.question": "Auto stāv ar viesa caurlaidi?",
+    "parking.guest.intro": "Ierakstiet numuru no viesa caurlaides aiz stikla un auto numuru. Tā māja redz, vai viesa caurlaidi visu laiku izmanto viens un tas pats auto.",
+    "parking.guest.number": "Viesa caurlaides numurs",
+    "parking.guest.number_help": "Kā uz caurlaides, piemēram, V-0123.",
+    "parking.guest.number_invalid": "Ierakstiet caurlaides numuru (līdz 32 zīmēm).",
+    "parking.guest.submit": "Atzīmēt",
+    "parking.guest.thanks": "Paldies, atzīmēts",
+    "parking.guest.permit_found": "Šī viesa caurlaide ir mājas sarakstā.",
+    "parking.guest.permit_not_found": "Šāda viesa caurlaide mājas sarakstā nav atrasta. Pārbaudiet numuru — vai arī caurlaide nav derīga.",
+    "parking.guest.logged": "Dzīvoklis netiek rādīts. Atzīmi redz tikai stāvvietas atbildīgais un administrators.",
+    "parking.guest.privacy": "Auto numurs glabājas šifrēts un netiek piesaistīts caurlaidei. Katra atzīme tiek pierakstīta un ieskaitīta meklēšanas limitā.",
+    "parking.guest.again": "Atzīmēt vēl vienu",
+    "enum.lookup_reason.guest_report": "Viesa caurlaides atzīme",
+    "enum.observation_source.resident": "Iedzīvotājs",
+    "audit.action.permit.guest_report": "Iedzīvotājs atzīmēja viesa caurlaidi (nav reģistrā)"
+}
