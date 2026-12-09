@@ -143,8 +143,11 @@ BEFORE INSERT trigger (SECURITY DEFINER, advisory lock), UPDATE always rejected,
   `majas_retention` SELECT + DELETE. **Retention: 30 days** after last seen (`prune:error-events`, daily 05:05).
 
 ## Secrets in URLs and logs (A.6a)
-- Invite codes and login tokens travel only in URL **fragments** or POST bodies; legacy `?c=` / `?t=` /
-  `/login/confirm/{token}` are answered with 303 and discarded.
+- Invite codes, login tokens and password-reset tokens travel only in URL **fragments** or POST bodies / Livewire
+  action arguments; legacy `?c=` / `?t=` / `/login/confirm/{token}` / `/login/reset/{token}` are answered with 303 and
+  discarded. Passwords travel only in POST bodies (native form on `/login`, Livewire action payloads elsewhere) and are
+  never a rendered property; `password`, `password_confirmation`, `current_password`, `password_hash` are redacted log
+  keys.
 - The LV/RU toggle is a full reload. Only at the moment it is pressed, the invite code / link token / half-typed
   e-mail code of `[data-locale-keep]` fields goes to `sessionStorage` (this tab only), is read back once by the
   reloaded page of the same path within 60 s and deleted at once; it never enters a URL or the toggle's POST. The
@@ -194,6 +197,34 @@ Review fixes 0.0.12:
   enrols a new passkey. A platform admin can also run `majas:platform-admin <email>` to get a new TOTP secret.
 - **CSP:** the passkey UI is two Alpine components in the Vite bundle (no inline script, no eval); the spatie package's
   routes / Blade / Livewire components are not registered (`dont-discover`).
+
+### Passwords (round 4, AUTH-007, `docs/ADR/0009-password-primary-login.md`)
+- **E-mail + password is the primary way in** on `/login` (native POST `/login/password`); e-mail code (`/login/email`),
+  apartment code + PIN (`/login/pin`) and passkeys are the secondary ways in; `/join` is unchanged.
+- **Storage:** `users.password_hash`, Argon2id via Laravel hashing (`MAJAS_ARGON_*` cost, rehash on login), hidden on
+  the model, never exported (GDPR export says `has_password` / `password_set_at`), nulled on erasure.
+- **Policy:** 10–128 characters; offline deny-list `resources/data/common-passwords.txt` (whole password and its core),
+  keyboard / alphabet / digit runs (LV, RU), fewer than 5 different characters, the account's e-mail name and the
+  product / house names. No HIBP or other online lookup.
+- **Limiters:** per IP 20 wrong / h (cooldown message keyed to the device only), per account 5 wrong → 15 min and
+  10 wrong / 24 h → password login of that account stops for the window (audit `password.locked`, count-only alert);
+  `password-global` / `password-global-unknown` are alert-only; route throttle `login-password` 40 / 15 min per IP.
+  Same answer and same Argon2id work (dummy verify) for unknown e-mail, erased, no password, unverified e-mail, wrong
+  password, cooldown. Only the password way in is limited: e-mail code, PIN and passkeys keep working.
+- **Step-up:** a password login = the `any` level (like an e-mail login), never `mfa` / `strong`, never verifies the
+  e-mail. Administrators keep passkey / TOTP / trusted device; a password login on a trusted device asks for nothing
+  else (no step-up, no passkey offer).
+- **Set / change / remove** ("Ieeja un drošība"): needs an e-mail proven by a link / code and a fresh step-up
+  (`strong` when the account has a second factor, otherwise `any`); bumps the epoch (other sessions, remember cookies,
+  trusted devices end; this device keeps its session and gets a re-issued remember cookie); audited
+  `account.password_set|changed|removed`, mailed.
+- **Reset / first password:** `/login/reset#t=TOKEN`, HMAC-only `login_tokens` row (purpose `password_reset`), single
+  use, 60 min, newest link only; same answer for unknown addresses; shares the e-mail login's mail budgets; validated
+  before the link is used up; finishing it signs the person in (method `email_reset`, audited `account.password_reset`).
+  `majas:platform-admin` e-mails a setup link while the account has no password; `majas:password-link <email>` sends
+  one for support (audited `account.password_link_sent`). No password on the command line; no token printed or logged.
+- **Remember-me:** `getAuthPassword()` stays `passwordless:{id}` for every account, so the remember cookie and
+  Filament's `AuthenticateSession` never depend on the password hash; invalidation is the epoch bump + token rotation.
 
 ### Team invitations (0.0.26, ADMIN-006, ROUND2-SPEC §2)
 - `role_invitations` (tenant): the invitee's e-mail only as APP_KEY ciphertext (shown to building_admin), an HMAC

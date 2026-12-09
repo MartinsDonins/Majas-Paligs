@@ -299,6 +299,13 @@ Role powers are **split** so no single neighbour sees everything:
    actions (break-glass, role grants to others, factor changes) always ask for a passkey tap / TOTP of the session.
    Remembered devices keep their session 7 idle days.
 5. No CAPTCHA, no SMS (cost), no Smart-ID/e-signature anywhere.
+6. **Round 4 (ADR 0009, owner request 2026-12-09): e-mail + password is the primary way in** on `/login` (Argon2id,
+   10+ chars + offline deny-list, PIN-style limiters with identical answers, alert-only global monitor). The e-mail code
+   (`/login/email`), apartment code + PIN (`/login/pin`) and passkeys are the alternative ways in under "Citi veidi";
+   `/join` is unchanged. A password login = `any` step-up level, never a second factor; administrators keep passkey /
+   TOTP + trusted device, and a password login on a trusted device asks for nothing else. Reset / first password by a
+   60-min fragment link (`/login/reset#t=…`); `majas:platform-admin` mails a "set your password" link,
+   `majas:password-link` resends one.
 
 ### 4.6 Module 🔥 Heating & outages (Package B)
 - Grid per stairwell (9 floors × 4 positions), vertical riser bands; resident view shows **riser/column
