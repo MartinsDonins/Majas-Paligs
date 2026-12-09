@@ -104,7 +104,7 @@ it('takes a lone platform admin from a fresh seed to his own house and apartment
     $owner = makeUser($email, ['platform_role' => 'platform_admin']);
 
     // ---- Sign in like the owner: e-mail code → passkey (strong second factor of this session) ----
-    $page = visit('/login')->withHost('localhost')->on()->mobile()->assertPathIs('/login');
+    $page = visit('/login/email')->withHost('localhost')->on()->mobile()->assertPathIs('/login/email');
     virtualAuthenticator($page);
     $page->type('email', $email)->press(__('auth.email.send'))->waitForText(__('auth.email.sent_title'));
     $page->type('code', mailpitCode($email))->press(__('auth.login'));

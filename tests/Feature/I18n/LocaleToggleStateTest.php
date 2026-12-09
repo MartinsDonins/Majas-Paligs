@@ -71,14 +71,14 @@ it('keeps the detected RU through the e-mail code login (users.locale follows th
 
 // ---- the e-mail code step survives the reload ----
 
-it('stays on the code step after the language toggle reloaded /login', function (): void {
+it('stays on the code step after the language toggle reloaded /login/email', function (): void {
     makeUser('pending-login@example.test');
 
     Livewire::test(EmailLogin::class)->set('email', 'Pending-Login@example.test')->set('remember', false)->call('send')->assertSet('sent', true);
 
-    // The toggle: POST /locale/ru → back to /login (a fresh component, same session).
-    $this->post('/locale/ru', ['return' => '/login'])->assertRedirect('/login');
-    $page = $this->withCookie(SetLocale::COOKIE, 'ru')->get('/login')->assertOk();
+    // The toggle: POST /locale/ru → back to /login/email (a fresh component, same session).
+    $this->post('/locale/ru', ['return' => '/login/email'])->assertRedirect('/login/email');
+    $page = $this->withCookie(SetLocale::COOKIE, 'ru')->get('/login/email')->assertOk();
 
     $page->assertSee(trans('auth.email.sent_title', [], 'ru'))
         ->assertSee('name="code"', false)

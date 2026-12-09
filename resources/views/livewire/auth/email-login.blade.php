@@ -7,7 +7,7 @@
 
     @if (! $sent)
         <section class="stack">
-            <h1 class="page-title">{{ __('auth.login') }}</h1>
+            <h1 class="page-title">{{ __('auth.email_code_way') }}</h1>
             <p class="lead">{{ __('auth.email.lead') }}</p>
         </section>
 
@@ -49,9 +49,12 @@
     @endif
 
     <div class="card stack">
-        <p class="font-semibold">{{ __('auth.no_email_title') }}</p>
+        <p class="font-semibold">{{ __('auth.other_ways') }}</p>
+        <a href="{{ route('login') }}" class="btn btn-block" data-testid="login-password">
+            <x-lucide-lock-keyhole class="size-5" aria-hidden="true" /> {{ __('auth.password_way') }}
+        </a>
         <a href="{{ route('login.pin') }}" class="btn btn-block">
-            <x-lucide-key-round class="size-5" aria-hidden="true" /> {{ __('landing.login_pin') }}
+            <x-lucide-key-round class="size-5" aria-hidden="true" /> {{ __('auth.pin_way') }}
         </a>
         <a href="{{ route('join') }}" class="btn-link">{{ __('landing.have_code') }}</a>
     </div>

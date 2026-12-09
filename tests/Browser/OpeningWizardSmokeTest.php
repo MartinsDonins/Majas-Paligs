@@ -22,7 +22,7 @@ it('walks the first opening steps on a phone without sideways scroll', function 
     $admin = makeUser($email);
     grantRole($admin, $b, BuildingRoleType::BuildingAdmin);
 
-    $page = visit('/login')->withHost('localhost')->on()->mobile()->assertPathIs('/login');
+    $page = visit('/login/email')->withHost('localhost')->on()->mobile()->assertPathIs('/login/email');
     virtualAuthenticator($page);
     $page->type('email', $email)->press(__('auth.email.send'))->waitForText(__('auth.email.sent_title'));
     $page->type('code', mailpitCode($email))->press(__('auth.login'));

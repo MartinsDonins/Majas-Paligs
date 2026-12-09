@@ -41,5 +41,10 @@
 
     <x-auth.passkey-button wire:key="pin-passkey" />
 
-    <a href="{{ route('login') }}" class="btn btn-block">{{ __('landing.login_email') }}</a>
+    <a href="{{ route('login') }}" class="btn btn-block" data-testid="login-password">
+        <x-lucide-lock-keyhole class="size-5" aria-hidden="true" /> {{ __('auth.password_way') }}
+    </a>
+    <a href="{{ route('login.email') }}" class="btn btn-block">
+        <x-lucide-mail class="size-5" aria-hidden="true" /> {{ __('auth.email_code_way') }}
+    </a>
 </div>

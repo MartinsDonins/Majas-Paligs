@@ -30,6 +30,7 @@ use PragmaRX\Google2FA\Google2FA;
  *   counts as MFA for the normal step-up, NEVER for a dangerous action (hasFreshStrongMfa).
  * - `email` — 6-digit e-mail code, or an e-mail login in this session (same factor, same proof). Section elders;
  *   also the first-factor proof before a FIRST second factor is added. Never counts once the account has TOTP.
+ * - `password` — a password login in this session (ADR 0009): the same weight as `email`, never a second factor.
  *
  * Levels: any (hasFresh) < mfa (hasFreshMfa: passkey / totp / trusted; required for platform_admin,
  * building_admin, parking_officer) < strong (hasFreshStrongMfa: passkey / totp in THIS session — break-glass, granting
@@ -150,6 +151,17 @@ class StepUpService
     public function addFactorLevel(User $user): string
     {
         return $user->hasMfaFactor() ? 'strong' : 'any';
+    }
+
+    /**
+     * Who may set, change or remove the account password (ADR 0009) — a fresh step-up, never the bare session: an
+     * account with a second factor needs a passkey / TOTP of THIS session (a trusted device is not enough, like any
+     * other change of how the account signs in); otherwise a fresh first-factor proof (e-mail code, or an e-mail /
+     * password login of this session within the step-up window).
+     */
+    public function mayChangePassword(User $user): bool
+    {
+        return $user->hasMfaFactor() ? $this->hasFreshStrongMfa($user) : $this->hasFresh($user);
     }
 
     /**

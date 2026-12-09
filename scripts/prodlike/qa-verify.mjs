@@ -77,7 +77,7 @@ try {
     await shot(page, '01-toggle-ru');
 
     // FIX-001 + FIX-003: e-mail code login in RU → stays RU; remember cookie set.
-    await page.goto(`${BASE}/login`);
+    await page.goto(`${BASE}/login/email`);
     await fetch(search(ADMIN), { method: 'DELETE' });
     await page.fill('#email', ADMIN);
     await page.locator('form[wire\\:submit="send"] button[type="submit"]').click();

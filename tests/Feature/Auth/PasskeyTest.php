@@ -357,9 +357,13 @@ it('resets every sign-in factor of an account that lost its devices (console onl
 it('keeps the login buttons enabled while the passkey autofill request runs (loading state scoped to the form)', function (): void {
     // The login page asks for passkey options as soon as it loads (conditional UI). An unscoped wire:loading disabled
     // "Nosūtīt saiti" / "Ieiet" during that request, so a quick tap did nothing (found by the prodlike passkey run).
-    $this->get('/login')->assertOk()
+    $this->get('/login/email')->assertOk()
         ->assertSee('wire:loading.attr="disabled" wire:target="send"', false)
         ->assertSee('autocomplete="email webauthn"', false)
+        ->assertSee('data-testid="passkey-button"', false);
+    // ADR 0009: the password page is a native form (no Livewire loading state) and offers the passkey autofill too.
+    $this->get('/login')->assertOk()
+        ->assertSee('autocomplete="username webauthn"', false)
         ->assertSee('data-testid="passkey-button"', false);
     $this->get('/login/pin')->assertOk()->assertSee('wire:loading.attr="disabled" wire:target="login"', false);
 });

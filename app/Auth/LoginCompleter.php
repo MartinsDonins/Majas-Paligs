@@ -17,8 +17,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 
 /**
- * Finishes any login (link, code, PIN, passkey): session fixation protection, remember-me, last_login_at, the device
- * language, completes a pending /join started before the e-mail was confirmed, then redirects (PIN change first if
+ * Finishes any login (password, link, code, password-reset link, PIN, passkey): session fixation protection,
+ * remember-me, last_login_at, the device language, completes a pending /join started before the e-mail was confirmed, then redirects (PIN change first if
  * required; otherwise the deep link the visitor originally opened, e.g. /b/{slug}/water from a notice e-mail).
  */
 final class LoginCompleter
@@ -26,6 +26,7 @@ final class LoginCompleter
     public function __construct(
         private readonly JoinCompleter $joins,
         private readonly StepUpService $stepUp,
+        private readonly TrustedDevices $trustedDevices,
     ) {}
 
     public function login(Request $request, User $user, bool $remember, string $method): RedirectResponse
@@ -42,10 +43,14 @@ final class LoginCompleter
         // prompt follows; an e-mail link / code is the same proof as an e-mail step-up code. The login time is the
         // first-factor proof for adding a FIRST passkey / authenticator (StepUpService::mayAddFactor).
         session()->put(StepUpService::LOGIN_KEY, ['user' => (int) $user->id, 'at' => now()->getTimestamp(), 'method' => $method]);
+        // A password (ADR 0009) is a knowledge factor of the same weight as the e-mail code: it satisfies the `any` level
+        // (section elders) but never `mfa` / `strong` — a password is not a second factor.
         if ($method === 'passkey') {
             $this->stepUp->markFresh($user, 'passkey');
         } elseif (str_starts_with($method, 'email')) {
             $this->stepUp->markFresh($user, 'email');
+        } elseif ($method === 'password') {
+            $this->stepUp->markFresh($user, 'password');
         }
 
         // The language the visitor used on the login page wins (QA: RU chosen as a guest switched back to LV at the
@@ -81,9 +86,11 @@ final class LoginCompleter
 
         $target = $intended ?? route('home.redirect', absolute: false);
 
-        // Administrators who signed in with the e-mail or PIN are offered a passkey once per login: next time one
-        // fingerprint / Face ID replaces the e-mail and the authenticator code.
-        if ($method !== 'passkey' && $this->stepUp->requiresMfa($user) && ! $user->hasPasskeys()) {
+        // Administrators who signed in with a password, the e-mail or PIN are offered a passkey once per login: next time
+        // one fingerprint / Face ID replaces the e-mail and the authenticator code. Not on a device they already trust
+        // (ADR 0009: a password login on a trusted device asks for nothing else).
+        if ($method !== 'passkey' && $this->stepUp->requiresMfa($user) && ! $user->hasPasskeys()
+            && $this->trustedDevices->current($user, $request) === null) {
             session()->put(PasskeyOffer::NEXT, $target);
 
             return redirect()->route('me.passkey');

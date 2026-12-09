@@ -26,6 +26,8 @@ dataset('screens', [
     'landing' => ['/', false],
     'join' => ['/join', false],
     'login' => ['/login', false],
+    'e-mail code login' => ['/login/email', false],
+    'forgot password' => ['/login/forgot', false],
     'pin login' => ['/login/pin', false],
     'home' => ['/b/layout-house', true],
     'apartment' => ['/b/layout-house/me', true],

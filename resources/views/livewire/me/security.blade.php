@@ -2,9 +2,42 @@
     <h1 class="page-title">{{ __('me.security.title') }}</h1>
     <p class="lead">{{ __('me.security.lead') }}</p>
 
-    @if (in_array(session('status'), ['totp_enabled', 'passkey_added', 'passkey_removed', 'device_trusted', 'device_revoked'], true))
+    @if (in_array(session('status'), ['totp_enabled', 'passkey_added', 'passkey_removed', 'device_trusted', 'device_revoked', 'password_set', 'password_changed', 'password_removed'], true))
         <x-ui.banner variant="info" icon="circle-check">{{ __('me.security.status.'.session('status')) }}</x-ui.banner>
     @endif
+
+    {{-- 0. Password (ADR 0009): e-mail + password is the everyday way in. --}}
+    <section class="card stack" aria-labelledby="pw-h" wire:key="sec-password" data-testid="password-section">
+        <h2 id="pw-h" class="text-lg">{{ __('me.security.password_title') }}</h2>
+        @if (! $mayUsePassword)
+            <p class="text-sm muted">{{ __('me.security.password_needs_email') }}</p>
+        @else
+            @if ($hasPassword)
+                <x-ui.status-chip status="approved">{{ __('me.security.password_is_set') }}</x-ui.status-chip>
+                @if ($passwordSetAt)
+                    <p class="text-sm muted">{{ __('me.security.password_set_on', ['date' => $passwordSetAt->timezone('Europe/Riga')->format('d.m.Y')]) }}</p>
+                @endif
+            @else
+                <p class="text-sm muted">{{ __('me.security.password_body') }}</p>
+            @endif
+            @if ($passwordNeedsStepUp)
+                <p class="text-sm muted">{{ __('me.security.password_step_up') }}</p>
+            @endif
+            <form wire:submit="savePassword" class="stack" novalidate data-testid="password-set-form">
+                {{-- The account e-mail as the username: password managers save the pair. --}}
+                <input type="email" name="username" value="{{ auth()->user()?->email }}" autocomplete="username" class="sr-only" tabindex="-1" aria-hidden="true" readonly>
+                <x-auth.password-field id="password" wire:model="password" :label="__('auth.password.new_label')" autocomplete="new-password"
+                                       :help="__('auth.password.rules', ['min' => \App\Auth\WeakPasswordRule::min()])" :error="$errors->first('password')" />
+                <x-auth.password-field id="password_confirmation" wire:model="password_confirmation" :label="__('auth.password.repeat_label')" autocomplete="new-password" />
+                <button type="submit" class="btn btn-primary btn-block" wire:loading.attr="disabled" wire:target="savePassword">
+                    {{ $hasPassword ? __('me.security.password_change') : __('me.security.password_set') }}
+                </button>
+            </form>
+            @if ($hasPassword)
+                <button type="button" wire:click="removePassword" wire:confirm="{{ __('me.security.password_remove_confirm') }}" class="btn btn-block" data-testid="password-remove">{{ __('me.security.password_remove') }}</button>
+            @endif
+        @endif
+    </section>
 
     {{-- 1. Passkeys: the simple way in (fingerprint / Face ID / screen lock). --}}
     <section class="card stack" aria-labelledby="pk-h" wire:key="sec-passkeys">

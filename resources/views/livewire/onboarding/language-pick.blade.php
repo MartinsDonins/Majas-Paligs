@@ -33,12 +33,16 @@
             <a href="{{ route('home.redirect') }}" class="btn btn-primary btn-block">{{ __('landing.continue_home') }}</a>
             <a href="{{ route('join') }}" class="btn btn-block">{{ __('landing.have_code') }}</a>
         @else
-            <a href="{{ route('join') }}" class="btn btn-primary btn-block">
+            {{-- ADR 0009: signing in (e-mail + password) first; the mailbox code is for joining a house. --}}
+            <a href="{{ route('login') }}" class="btn btn-primary btn-block" data-testid="landing-login">
+                <x-lucide-log-in class="size-5" aria-hidden="true" />
+                {{ __('landing.login') }}
+            </a>
+            <a href="{{ route('join') }}" class="btn btn-block">
                 <x-lucide-mail class="size-5" aria-hidden="true" />
                 {{ __('landing.have_code') }}
             </a>
-            <a href="{{ route('login') }}" class="btn btn-block">{{ __('landing.login_email') }}</a>
-            <a href="{{ route('login.pin') }}" class="btn btn-block">{{ __('landing.login_pin') }}</a>
+            <a href="{{ route('login.pin') }}" class="btn-link self-center">{{ __('landing.login_pin') }}</a>
         @endauth
     </section>
 

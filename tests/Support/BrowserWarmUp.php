@@ -73,6 +73,7 @@ final class BrowserWarmUp
         member($admin, $b, 1);
 
         self::render($test, '/login');
+        self::render($test, '/login/email');
 
         $test->actingAs($admin);
         $now = now()->getTimestamp();

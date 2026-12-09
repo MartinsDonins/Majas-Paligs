@@ -89,7 +89,7 @@ it('logs a returning resident in with the 6-digit e-mail code on /login', functi
     $email = browserEmail('returning');
     member(makeUser($email), $b, 1);
 
-    $page = phone('/login');
+    $page = phone('/login/email');
     $page->type('email', $email)
         ->click('form[wire\:submit] button[type=submit]')
         ->waitForText(__('auth.email.code_label'));

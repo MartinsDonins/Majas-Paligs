@@ -10,14 +10,15 @@ use Illuminate\Notifications\Notification;
 use InvalidArgumentException;
 
 /**
- * "Pievienota ieejas atslēga / noņemta / jauna uzticama ierīce" — mailed to the account on every change of how it can
- * sign in or skip a confirmation, so a takeover is noticed (ADR 0006; same idea as TotpChangedNotice).
+ * "Pievienota ieejas atslēga / noņemta / jauna uzticama ierīce / parole iestatīta, nomainīta, noņemta" — mailed to the
+ * account on every change of how it can sign in or skip a confirmation, so a takeover is noticed (ADR 0006 / 0009;
+ * same idea as TotpChangedNotice).
  */
 final class SecurityChangedNotice extends Notification
 {
     use Queueable;
 
-    public const KINDS = ['passkey_added', 'passkey_removed', 'device_trusted', 'factors_reset'];
+    public const KINDS = ['passkey_added', 'passkey_removed', 'device_trusted', 'factors_reset', 'password_set', 'password_changed', 'password_removed'];
 
     public function __construct(public readonly string $kind)
     {

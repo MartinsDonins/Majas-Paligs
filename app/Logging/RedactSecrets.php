@@ -14,7 +14,7 @@ use Monolog\LogRecord;
 final class RedactSecrets
 {
     public const KEYS = [
-        'c', 't', 'token', 'code', 'pin', 'new_pin', 'temp_code', 'signature', 'password', 'secret', 'remember_token', 'app_authentication_secret',
+        'c', 't', 'token', 'code', 'pin', 'new_pin', 'temp_code', 'signature', 'password', 'password_confirmation', 'password_hash', 'current_password', 'secret', 'remember_token', 'app_authentication_secret',
         // Round 2 (AC-R2-19): CSV import cells — the paste box, staged payloads — never reach a log or GlitchTip.
         'paste', 'csv', 'payload', 'payload_ciphertext', 'cells',
     ];
@@ -66,6 +66,6 @@ final class RedactSecrets
     {
         $value = (string) preg_replace('~(https?://[^\s?#"\']+|/[A-Za-z0-9_\-./]*)[?#][^\s"\']*~', '$1', $value);
 
-        return (string) preg_replace('~(/(?:login/confirm|me/exports|files)/)[^\s/"\'?#]+~', '$1[redacted]', $value);
+        return (string) preg_replace('~(/(?:login/confirm|login/reset|me/exports|files)/)[^\s/"\'?#]+~', '$1[redacted]', $value);
     }
 }

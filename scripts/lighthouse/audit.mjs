@@ -34,6 +34,8 @@ const guestPages = [
     ['landing', '/'],
     ['join', '/join'],
     ['login', '/login'],
+    ['login-email', '/login/email'],
+    ['login-forgot', '/login/forgot'],
     ['login-pin', '/login/pin'],
     ['privacy', '/privacy'],
 ];
@@ -103,7 +105,7 @@ try {
     }
 
     const page = context.pages()[0] || (await context.newPage());
-    await page.goto(`${BASE}/login`);
+    await page.goto(`${BASE}/login/email`);
     const since = Date.now();
     await page.fill('#email', EMAIL);
     await page.locator('form[wire\\:submit] button[type=submit]').click();

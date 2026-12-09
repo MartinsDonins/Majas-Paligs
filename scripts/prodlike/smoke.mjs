@@ -98,8 +98,8 @@ try {
     await Promise.all([page.waitForNavigation({ timeout: 15_000 }).catch(() => {}),
         page.locator('form[action$="/locale/lv"] button').first().click()]);
 
-    // 4. E-mail code login (Livewire send → native POST /login/code).
-    await page.goto(`${BASE}/login`);
+    // 4. E-mail code login (Livewire send → native POST /login/code; /login/email since ADR 0009).
+    await page.goto(`${BASE}/login/email`);
     await clearMail(ADMIN);
     await page.fill('#email', ADMIN);
     await page.locator('form[wire\\:submit="send"] button[type="submit"]').click();

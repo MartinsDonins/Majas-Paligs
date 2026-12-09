@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Audit\AuditLogger;
+use App\Auth\PasswordResetService;
 use App\Auth\SessionEpoch;
 use App\Enums\PlatformRole;
 use App\Models\User;
@@ -14,18 +15,21 @@ use Symfony\Component\Console\Attribute\AsCommand;
 
 /**
  * majas:platform-admin {email} — bootstrap a platform admin (console only). Prints a TOTP secret ONCE for the
- * authenticator app; the platform panel requires a fresh TOTP step-up.
+ * authenticator app; the platform panel requires a fresh TOTP step-up. ADR 0009: an account without a password is
+ * also e-mailed a one-time "set your password" link (60 min) — a password is never typed on the command line, printed
+ * or logged. `majas:password-link` sends a new link later.
  */
 #[AsCommand(name: 'majas:platform-admin')]
 final class MakePlatformAdmin extends Command
 {
     protected $signature = 'majas:platform-admin {email}
         {--reset-totp : Replace an existing authenticator secret (the old phone entry stops working)}
-        {--no-totp : Deprecated, kept for scripts: an existing secret is now always kept unless --reset-totp}';
+        {--no-totp : Deprecated, kept for scripts: an existing secret is now always kept unless --reset-totp}
+        {--no-password-link : Do not e-mail the "set your password" link}';
 
     protected $description = 'Create or promote a platform admin (prints a one-time TOTP secret when none exists).';
 
-    public function handle(Google2FA $google2fa): int
+    public function handle(Google2FA $google2fa, PasswordResetService $resets): int
     {
         $email = mb_strtolower(trim((string) $this->argument('email')));
 
@@ -59,9 +63,17 @@ final class MakePlatformAdmin extends Command
         }
 
         AuditLogger::record('platform.role_change', $user, [(int) $user->id], data: ['admin' => true], platform: true, actorRole: 'console');
+
+        // Mailed only while the account has no password (scripts re-run this command on every start).
+        if (! $this->option('no-password-link') && ! $user->hasPassword()) {
+            $resets->issueFor($user, null, setup: true);
+            AuditLogger::record('account.password_link_sent', $user, [(int) $user->id], platform: true, actorRole: 'console');
+            $this->info('A one-time link to set the password was e-mailed (valid '.PasswordResetService::ttlMinutes().' min). New link: majas:password-link '.$email);
+        }
+
         $this->info('Platform admin ready.');
         // ADR 0006: the simple way in. The authenticator stays the fallback.
-        $this->line('Tip: sign in once with the e-mail code, then create a passkey (fingerprint / Face ID) when offered,');
+        $this->line('Tip: sign in with the e-mail + password (or the e-mail code), then create a passkey (fingerprint / Face ID) when offered,');
         $this->line('or later under '.route('me.security').' — from then on one tap replaces the e-mail and the code.');
 
         return self::SUCCESS;
