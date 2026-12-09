@@ -7,6 +7,7 @@ use App\Casts\Bytea;
 use App\Enums\BuildingRoleType;
 use App\Enums\MembershipRole;
 use App\Enums\MembershipStatus;
+use App\Enums\PermitType;
 use App\Enums\PrivacyNoticeKind;
 use App\Enums\ReportSource;
 use App\Gdpr\CoreGate;
@@ -30,8 +31,10 @@ use App\Services\Heating\HeatingReportService;
 use App\Services\Heating\HeatingSubmission;
 use App\Services\Heating\Views\HeatingSectionView;
 use App\Services\Invites\InviteCodeService;
+use App\Services\Parking\PermitService;
 use App\Services\Parking\VehicleRegistry;
 use App\Tenancy\CurrentBuilding;
+use Carbon\CarbonImmutable;
 use Database\Seeders\PrivacyNoticeSeeder;
 use Database\Seeders\Series602Seeder;
 use Illuminate\Database\Connection;
@@ -323,6 +326,21 @@ function activeVehicle(Building $b, int $apartmentNumber, string $plate, ?User $
     $apartment = apartment($b, $apartmentNumber);
 
     return inBuilding($b, fn () => app(VehicleRegistry::class)->officerCreate($officer, $apartment, $plate));
+}
+
+/**
+ * An ACTIVE vehicle bound to an active MAIN permit — what "Atrodi caurlaidi" answers "Ir caurlaide" for (R4).
+ */
+function permittedVehicle(Building $b, int $apartmentNumber, string $plate, ?User $officer = null, ?string $number = null): Vehicle
+{
+    $officer ??= parkingOfficer($b);
+    $vehicle = activeVehicle($b, $apartmentNumber, $plate, $officer);
+    inBuilding($b, fn () => app(PermitService::class)->issue(
+        $officer, apartment($b, $apartmentNumber), $number ?? 'P-'.$plate, PermitType::Main, $vehicle,
+        CarbonImmutable::now('Europe/Riga')->subDay(),
+    ));
+
+    return $vehicle;
 }
 
 /**

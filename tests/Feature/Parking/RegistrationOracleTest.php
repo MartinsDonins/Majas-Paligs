@@ -62,13 +62,13 @@ it('stores the conflicting declaration as pending + conflict with an officer tas
     });
 });
 
-it('consumes the lookup quota: the 6th declared plate in an hour waits for the countdown', function (): void {
-    foreach (['A1', 'A2', 'A3', 'A4', 'A5'] as $p) {
-        expect(inBuilding($this->b, fn () => app(VehicleRegistry::class)->declare($this->resident, apartment($this->b, 1), $p))->status)->toBe('pending');
+it('consumes the lookup quota: the declared plate after the hourly quota (15 since R4) waits for the countdown', function (): void {
+    for ($i = 1; $i <= 15; $i++) {
+        expect(inBuilding($this->b, fn () => app(VehicleRegistry::class)->declare($this->resident, apartment($this->b, 1), 'A'.$i))->status)->toBe('pending');
     }
-    $sixth = inBuilding($this->b, fn () => app(VehicleRegistry::class)->declare($this->resident, apartment($this->b, 1), 'A6'));
-    expect($sixth->status)->toBe(DeclarationResult::RATE_LIMITED)->and($sixth->retryAfter)->toBeGreaterThan(0)
-        ->and(inBuilding($this->b, fn () => Vehicle::query()->where('status', 'pending')->count()))->toBe(5);
+    $next = inBuilding($this->b, fn () => app(VehicleRegistry::class)->declare($this->resident, apartment($this->b, 1), 'A16'));
+    expect($next->status)->toBe(DeclarationResult::RATE_LIMITED)->and($next->retryAfter)->toBeGreaterThan(0)
+        ->and(inBuilding($this->b, fn () => Vehicle::query()->where('status', 'pending')->count()))->toBe(15);
 });
 
 it('never puts matched_registered or the repeat flag in a reporter payload; each sighting is a lookup', function (): void {

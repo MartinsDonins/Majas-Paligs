@@ -5,11 +5,14 @@ declare(strict_types=1);
 use App\Casts\Bytea;
 use App\Enums\LookupReason;
 use App\Enums\MembershipStatus;
+use App\Enums\PermitStatus;
 use App\Livewire\Parking\Lookup;
+use App\Models\Permit;
 use App\Models\PlateLookup;
 use App\Models\Vehicle;
 use App\Notifications\LimiterAlert;
 use App\Services\Parking\LookupResult;
+use App\Services\Parking\PermitService;
 use App\Services\Parking\PlateLookupService;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
@@ -21,7 +24,7 @@ use Livewire\Livewire;
 beforeEach(function (): void {
     $this->b = parkingHouse('lookup-house');
     $this->officer = parkingOfficer($this->b, 'officer@example.test');
-    activeVehicle($this->b, 5, 'AB1234', $this->officer);
+    permittedVehicle($this->b, 5, 'AB1234', $this->officer);
     $this->resident = parkingResident($this->b, 1);
 });
 
@@ -74,28 +77,28 @@ it('logs every lookup in plate_lookups with the bidx (never the plate) and the r
         ->and(json_encode($rows->toArray()))->not->toContain('AB1234');
 });
 
-it('shows the friendly countdown on the 6th lookup in an hour (AC 4) and enforces the daily quota', function (): void {
-    for ($i = 0; $i < 5; $i++) {
+it('shows the friendly countdown on the 16th lookup in an hour (AC 4, R4 default 15/h) and enforces the daily quota', function (): void {
+    for ($i = 0; $i < 15; $i++) {
         expect(lookup($this, 'AB1234')->ok())->toBeTrue();
     }
-    $sixth = lookup($this, 'AB1234');
-    expect($sixth->status)->toBe(LookupResult::RATE_LIMITED)->and($sixth->retryAfter)->toBeGreaterThan(3000);
+    $next = lookup($this, 'AB1234');
+    expect($next->status)->toBe(LookupResult::RATE_LIMITED)->and($next->retryAfter)->toBeGreaterThan(3000);
 
     inBuilding($this->b, fn () => Livewire::actingAs($this->resident)->test(Lookup::class)
         ->call('check', 'AB1234')
         ->assertSet('registered', null)
         ->assertSee(__('parking.retry.title')));
 
-    // Day quota: 20 per user — travel past the hour windows.
+    // Day quota: 60 per user — travel past the hour windows.
     for ($h = 1; $h <= 3; $h++) {
         $this->travel(61)->minutes();
-        for ($i = 0; $i < 5; $i++) {
+        for ($i = 0; $i < 15; $i++) {
             lookup($this, 'CD'.$h.$i);
         }
     }
     $this->travel(61)->minutes();
     expect(lookup($this, 'EF0001')->status)->toBe(LookupResult::RATE_LIMITED);
-    expect(inBuilding($this->b, fn () => PlateLookup::query()->count()))->toBe(20);
+    expect(inBuilding($this->b, fn () => PlateLookup::query()->count()))->toBe(60);
 });
 
 it('enforces the building quota and alerts officer + elders at 50 % and 100 % with counts only', function (): void {
@@ -148,4 +151,17 @@ it('uses a per-building index: the same plate registered in another house is not
     $bidxHere = inBuilding($this->b, fn () => PlateLookup::query()->value('plate_bidx'));
     $bidxThere = inBuilding($other, fn () => Vehicle::query()->value('plate_bidx'));
     expect(Bytea::decode($bidxHere))->not->toBe(Bytea::decode($bidxThere));
+});
+
+it('answers "Ir caurlaide" only for a car with an active, in-date main permit (R4)', function (): void {
+    $noPermit = activeVehicle($this->b, 6, 'GH2222', $this->officer);
+    expect($noPermit->status->value)->toBe('active')->and(lookup($this, 'GH2222')->registered)->toBeFalse();
+
+    $permit = inBuilding($this->b, fn () => Permit::query()->where('number', 'P-AB1234')->sole());
+    inBuilding($this->b, fn () => app(PermitService::class)->setStatus($this->officer, $permit, PermitStatus::Returned));
+    expect(lookup($this, 'AB1234')->registered)->toBeFalse();
+
+    $expired = permittedVehicle($this->b, 7, 'JK3333', $this->officer);
+    inBuilding($this->b, fn () => Permit::query()->where('vehicle_id', $expired->id)->update(['valid_to' => now('Europe/Riga')->subDay()->toDateString()]));
+    expect(lookup($this, 'JK3333')->registered)->toBeFalse();
 });

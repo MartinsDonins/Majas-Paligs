@@ -212,6 +212,10 @@ Three big toggles Nav aukstā ūdens / Nav karstā ūdens / Nav siltuma → "Kop
 sentence: "RNP: remonts līdz 18:00". Emergency phone + "nav avārijas kanāls" always visible.
 
 ### 6.6 Stāvvieta — lookup
+**R4 (2026-12-09):** renamed **"Atrodi caurlaidi"**; answer words "Ir caurlaide" / "Nav caurlaides"; reason chips are
+optional (collapsed, default "Nepazīstams auto"); a second tab **"Viesa caurlaide"** (guest permit number + plate →
+"Paldies, atzīmēts" + whether that permit number exists). Desktop (≥ 1024 px): left rail instead of the bottom bar,
+48rem content column (`resources/css/design.css`).
 Legal banner (2 sentences, current Riga rule). Huge plate input + reason chips + "Pārbaudīt". Result (3xl):
 success icon "Reģistrēts šajā mājā" or neutral info icon "Nav atrasts reģistrā" + "Tas var būt viesis vai vēl
 nereģistrēts kaimiņš · Sarakstā pašlaik 64% dzīvokļu". Under it: "Dzīvoklis netiek rādīts. Šī pārbaude tiek

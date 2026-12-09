@@ -74,8 +74,12 @@ final class PanelDefaults
             ->font('Inter Variable', provider: LocalFontProvider::class)
             ->viteTheme('resources/css/filament/theme.css')
             ->globalSearch(false)
-            ->maxContentWidth(Width::SevenExtraLarge)
+            // R4 (owner 2026-12-09 "normāls admin interfeiss — pilnekrāna režīmā"): tables use the whole screen at
+            // 1280–1920 px; the sidebar collapses to icons on a desktop and is a drawer below 1024 px (tablets, phones).
+            ->maxContentWidth(Width::Full)
             ->sidebarCollapsibleOnDesktop()
+            ->sidebarWidth('17rem')
+            ->collapsedSidebarWidth('4.5rem')
             ->unsavedChangesAlerts()
             ->homeUrl(static fn (): string => route('admin.entry'))
             ->middleware([

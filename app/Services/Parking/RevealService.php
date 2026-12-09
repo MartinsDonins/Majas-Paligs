@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Services\Parking;
 
 use App\Audit\AuditLogger;
+use App\Casts\Bytea;
 use App\Enums\BuildingRoleType;
 use App\Enums\RevealReason;
 use App\Models\Apartment;
 use App\Models\ApartmentMembership;
 use App\Models\AuditEntry;
+use App\Models\PermitPlateObservation;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Notifications\VehicleRevealedNotice;
@@ -26,7 +28,7 @@ final class RevealService
 {
     public const DAILY_CAP = 10;
 
-    public const ACTIONS = ['vehicle.reveal', 'vehicle.reveal_search'];
+    public const ACTIONS = ['vehicle.reveal', 'vehicle.reveal_search', 'observation.reveal'];
 
     public function __construct(
         private readonly VehicleRegistry $registry,
@@ -80,6 +82,35 @@ final class RevealService
         return [
             'apartment' => (int) Apartment::query()->whereKey($vehicle->apartment_id)->value('number'),
             'vehicle_id' => (string) $vehicle->id,
+        ];
+    }
+
+    /**
+     * R4 "Viesu caurlaižu analītika" → "Rādīt numuru": the plate of a car seen with guest permits (a blind-index group
+     * of permit_plate_observations). Same rules as every reveal: reason (+ text for "other"), the shared cap of
+     * 10 per user per day, audit `observation.reveal`; when the plate is an active registered car of the house, that
+     * apartment's members are the data subjects (their "Kas skatīja manus datus" + e-mail notice). Never an apartment
+     * number for a car that is not registered.
+     *
+     * @return array{plate: string, registered: bool}
+     *
+     * @throws ParkingActionFailed reason_text | cap | not_found
+     */
+    public function revealObservedPlate(User $officer, string $bidx, RevealReason $reason, ?string $text = null): array
+    {
+        $text = $this->checkReason($officer, $reason, $text);
+
+        $observation = PermitPlateObservation::query()->where('plate_bidx', Bytea::literal($bidx))->latest('created_at')->first()
+            ?? throw new ParkingActionFailed('not_found');
+        $vehicle = Vehicle::query()->active()->withBidx($bidx)->first();
+        $subjects = $vehicle !== null ? $this->subjects((int) $vehicle->apartment_id) : [];
+
+        AuditLogger::record('observation.reveal', $observation, $subjects, reasonCode: $reason->value, reasonText: $text, data: ['registered' => $vehicle !== null], actorRole: $this->role($officer));
+        $this->notify($subjects, $reason);
+
+        return [
+            'plate' => app(PermitObservationService::class)->plateOf($observation),
+            'registered' => $vehicle !== null,
         ];
     }
 

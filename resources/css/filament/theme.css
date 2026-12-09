@@ -16,3 +16,9 @@
     color: var(--color-primary-700);
     font-weight: 700;
 }
+
+/* R4 full-width admin: numbers line up in long tables (permit numbers, dates, counts). */
+.fi-ta-text,
+.fi-ta-cell {
+    font-variant-numeric: tabular-nums;
+}

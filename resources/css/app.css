@@ -3,6 +3,7 @@
 @import "./tokens.css";
 @import "./heating.css";
 @import "./parking.css";
+@import "./design.css";
 
 @source "../views";
 @source "../../app/Livewire";

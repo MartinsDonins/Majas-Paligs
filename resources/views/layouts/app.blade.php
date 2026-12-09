@@ -21,7 +21,7 @@
     <header class="sticky top-0 z-30 border-b border-(--color-line) bg-(--color-bg)/95 backdrop-blur-sm">
         {{-- 320px / senior mode / 200 % text (AC 16): the switcher shrinks (truncates) down to 7rem, then the bar wraps
              onto two rows instead of pushing the language toggle off-screen (found by Browser/HeatingReportSmokeTest). --}}
-        <div class="mx-auto flex min-h-[var(--topbar-h)] w-full max-w-[40rem] flex-wrap items-center justify-between gap-2 px-4 py-1">
+        <div class="shell-bar mx-auto flex min-h-[var(--topbar-h)] w-full max-w-[40rem] flex-wrap items-center justify-between gap-2 px-4 py-1">
             @if ($building)
                 <livewire:shell.building-switcher />
             @else
@@ -41,7 +41,7 @@
         </div>
     </header>
 
-    <main id="main" class="page">
+    <main id="main" class="page {{ $building ? 'page-with-nav' : '' }}">
         @if (session('status') === 'no_admin_role')
             <x-ui.banner variant="info" class="mb-4">{{ __('admin.entry.no_role') }}</x-ui.banner>
         @endif
@@ -50,7 +50,9 @@
     </main>
 
     @if ($building)
-        <nav class="fixed inset-x-0 bottom-0 z-30 border-t border-(--color-line) bg-(--color-surface)"
+        {{-- Phones / tablets: sticky bottom bar. ≥ 1024 px: a left rail (DESIGN-SYSTEM §4), so a desktop never shows a
+             bar floating across the middle of a long page (R4 design pass). --}}
+        <nav class="app-nav fixed inset-x-0 bottom-0 z-30 border-t border-(--color-line) bg-(--color-surface)"
              style="padding-bottom: env(safe-area-inset-bottom)" aria-label="{{ __('nav.label') }}">
             <ul class="mx-auto flex h-[var(--bottomnav-h)] max-w-[40rem] items-stretch justify-around px-2">
                 <x-ui.nav-item :href="route('building.home', $building)" icon="house" :label="__('nav.home')" :active="request()->routeIs('building.home')" />

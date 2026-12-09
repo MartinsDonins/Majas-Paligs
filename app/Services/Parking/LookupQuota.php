@@ -16,8 +16,9 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The shared lookup quota (MVP-SPEC C.5): lookups, declarations and sightings each write one plate_lookups row
- * and consume one unit — 5/h and 20/day per user, 200/day per building (settings.lookup_quota). The log IS the
+ * The shared lookup quota (MVP-SPEC C.5): lookups, declarations, sightings and resident guest-permit reports each write
+ * one plate_lookups row and consume one unit — 15/h and 60/day per user, 400/day per building since R4 (2026-12-09;
+ * was 5 / 20 / 200 — docs/SECURITY.md; settings.lookup_quota per house). The log IS the
  * counter, so no lookup can happen unlogged. Writes are serialised per user and per building with advisory locks.
  *
  * Alerts carry counts only (A.6): building quota at 50 % and on hit → parking_officer + elders; the same plate

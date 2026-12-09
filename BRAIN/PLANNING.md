@@ -350,7 +350,9 @@ Role powers are **split** so no single neighbour sees everything:
 - **Lookup** (verified residents): only "Reģistrēts šajā mājā" / "Nav atrasts reģistrā" (neutral grey,
   never red/"svešs"), plus list completeness ("sarakstā 64% dzīvokļu" = apartments with ≥1 active
   vehicle or a current "mums nav auto" declaration ÷ all apartments of the building, floored). Exact match only. Quota
-  5/h + 20/day per user, 200/day per building, elder alert at 50%. Every lookup logged.
+  5/h + 20/day per user, 200/day per building, elder alert at 50%. Every lookup logged. **R4 (2026-12-09):** renamed
+  "Atrodi caurlaidi" ("Ir caurlaide" / "Nav caurlaides"), reason optional, quota 15/h + 60/day per user, 400/day per
+  building (docs/SECURITY.md); a second tab lets residents report a car standing with a guest permit (observations).
 - **No side-channel lookups:** resident-declared vehicles always start `pending` (officer verifies → `active`),
   so declaring a plate already active in another apartment gets the same "Gaida apstiprinājumu" answer and is
   routed to the officer as a conflict; reporters never see whether a sighted plate matched the registry. Each

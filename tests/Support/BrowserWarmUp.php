@@ -7,7 +7,9 @@ namespace Tests\Support;
 use App\Auth\StepUpService;
 use App\Enums\BuildingRoleType;
 use App\Filament\Manage\Pages\BuildingSettingsPage;
+use App\Filament\Manage\Pages\GuestPermitAnalyticsPage;
 use App\Filament\Manage\Pages\HouseOpeningWizardPage;
+use App\Filament\Manage\Pages\PermitQuickEntryPage;
 use App\Filament\Manage\Pages\RosterImportPage;
 use App\Filament\Manage\Pages\TeamPage;
 use Illuminate\Foundation\Testing\TestCase;
@@ -86,6 +88,10 @@ final class BrowserWarmUp
             inBuilding($b, fn () => TeamPage::getUrl(tenant: $b)),
             inBuilding($b, fn () => RosterImportPage::getUrl(tenant: $b)),
             inBuilding($b, fn () => BuildingSettingsPage::getUrl(tenant: $b)),
+            // R4 parking screens (below L1 here: the quick entry renders its explanation card, the analytics a 403).
+            inBuilding($b, fn () => PermitQuickEntryPage::getUrl(tenant: $b)),
+            inBuilding($b, fn () => GuestPermitAnalyticsPage::getUrl(tenant: $b)),
+            "/admin/b/{$slug}/permits",
         ];
 
         foreach ($paths as $path) {

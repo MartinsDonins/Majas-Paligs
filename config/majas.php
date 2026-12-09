@@ -169,6 +169,11 @@ return [
             'min_days' => (int) env('PARKING_GUEST_SAME_CAR_DAYS', 3),
             'min_span_days' => (int) env('PARKING_GUEST_SAME_CAR_SPAN_DAYS', 14),
         ],
+        // R4 "Viesu caurlaižu analītika": a car seen with a guest permit on ≥ N distinct days in the last 30 days is
+        // flagged "bieži ar viesa caurlaidi" (officer / admin only, blind-index counts — GuestPermitAnalytics).
+        'guest_frequent' => [
+            'min_days_30' => (int) env('PARKING_GUEST_FREQUENT_DAYS_30', 8),
+        ],
         // Guest-permit observations are kept 6 months (prune:permit-observations), like plate lookups.
         'observation_retention_months' => 6,
     ],

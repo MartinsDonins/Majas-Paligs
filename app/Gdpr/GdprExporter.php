@@ -7,6 +7,7 @@ namespace App\Gdpr;
 use App\Casts\Bytea;
 use App\Enums\ExportStatus;
 use App\Enums\LookupReason;
+use App\Enums\ObservationSource;
 use App\Models\Apartment;
 use App\Models\ApartmentMembership;
 use App\Models\Building;
@@ -16,6 +17,7 @@ use App\Models\HeatingReport;
 use App\Models\IncidentConfirmation;
 use App\Models\Passkey;
 use App\Models\Permit;
+use App\Models\PermitPlateObservation;
 use App\Models\PlateLookup;
 use App\Models\ResidentContact;
 use App\Models\Section;
@@ -23,6 +25,7 @@ use App\Models\Sighting;
 use App\Models\TrustedDevice;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Services\Parking\PermitObservationService;
 use App\Services\Parking\SightingService;
 use App\Services\Parking\VehicleRegistry;
 use App\Services\Roster\ContactVault;
@@ -164,6 +167,15 @@ final class GdprExporter implements ShouldBeEncrypted, ShouldQueue
                         'seen_at' => $s->seen_at->toIso8601String(),
                         'status' => $s->reporterState(),
                         'photo_kept' => $s->hasPhoto(),
+                    ])->values()->all(),
+                // R4: the guest-permit reports the user made ("Viesa caurlaide" tab) — own plate input, the permit
+                // number and the day. Nothing about the permit's apartment.
+                'guest_permit_reports' => PermitPlateObservation::query()->where('created_by', $user->id)
+                    ->where('source', ObservationSource::Resident->value)->with('permit:id,number')->orderBy('observed_on')->get()
+                    ->map(static fn (PermitPlateObservation $o): array => [
+                        'plate' => app(PermitObservationService::class)->plateOf($o),
+                        'guest_permit' => $o->permit->number,
+                        'observed_on' => $o->observed_on->toDateString(),
                     ])->values()->all(),
             ];
         }, includeEnded: true);

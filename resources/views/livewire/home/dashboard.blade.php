@@ -47,7 +47,7 @@
     @endif
 
     {{-- Every module has a card (requirement: no blank home): open = the big action, closed = why + who opens it. --}}
-    <section aria-label="{{ __('home.actions') }}" class="grid grid-cols-2 gap-3" data-testid="module-tiles">
+    <section aria-label="{{ __('home.actions') }}" class="home-tiles grid grid-cols-2 gap-3" data-testid="module-tiles">
         @foreach ($tiles as $tile)
             @if ($tile['reason'] === null)
                 @if ($tile['key'] === 'heating')

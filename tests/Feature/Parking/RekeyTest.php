@@ -23,7 +23,7 @@ beforeEach(function (): void {
     $this->b = parkingHouse('rekey-house');
     $this->other = parkingHouse('rekey-other');
     $this->officer = parkingOfficer($this->b);
-    $this->car = activeVehicle($this->b, 1, 'AB1234', $this->officer);
+    $this->car = permittedVehicle($this->b, 1, 'AB1234', $this->officer);
     activeVehicle($this->other, 1, 'AB1234');
     $lot = inBuilding($this->b, fn () => ParkingLot::query()->create(['name' => 'Pagalms']));
     inBuilding($this->b, fn () => app(SightingService::class)->submit(parkingResident($this->b, 2), apartment($this->b, 2), $lot, 'CD5678'));

@@ -45,7 +45,7 @@ final readonly class BuildingSettings
         public array $shareWithManager = ['heating_floors' => false, 'apartment_numbers' => false, 'decided_ref' => null],
         public int $adhocReportValidDays = 7,
         public int $confirmMinApartments = 2,
-        public array $lookupQuota = ['user_hour' => 5, 'user_day' => 20, 'building_day' => 200],
+        public array $lookupQuota = ['user_hour' => 15, 'user_day' => 60, 'building_day' => 400],
         public array $pinLimits = ['building_hour' => 100],
         public ?string $pinPausedUntil = null,
         public int $plateIndexKeyVersion = 1,
