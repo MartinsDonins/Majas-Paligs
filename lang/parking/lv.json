@@ -86,5 +86,6 @@
     "parking.guests.not_found": "Šis auto vairs nav starp atzīmētajiem (atzīmes glabājas 6 mēnešus).",
     "parking.guests.privacy": "Auto numuri šeit netiek rādīti: apzīmējums «G-…» ir neatgriezenisks. «Rādīt numuru» prasa iemeslu, tiek pierakstīts un ieskaitīts 10 atklāšanu dienas limitā.",
     "admin.parking.error.not_found": "Ieraksts nav atrasts.",
-    "audit.action.observation.reveal": "Apskatīts ar viesa caurlaidi redzēta auto numurs"
+    "audit.action.observation.reveal": "Apskatīts ar viesa caurlaidi redzēta auto numurs",
+    "parking.guests.col_days_short": "dienas (30 / 90)"
 }

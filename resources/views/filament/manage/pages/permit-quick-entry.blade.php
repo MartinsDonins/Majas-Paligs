@@ -20,9 +20,13 @@
     @else
         @php($warnings = $this->warnings())
         <x-filament::section :description="__('parking.quick.lead')" data-testid="quick-entry">
-            {{-- Enter in any field saves; the number field gets the focus back for the next paper permit. --}}
-            <form wire:submit="save" class="grid gap-6"
+            {{-- Enter in any field saves; the number field gets the focus back for the next paper permit.
+                 Enter is handled explicitly: the browser's implicit submit is skipped while the submit button is disabled
+                 by a running live-warning request (typing fast: apartment → Enter), and $wire.save() queues behind it.
+                 novalidate: the server validates (Filament). --}}
+            <form wire:submit="save" class="grid gap-6" novalidate
                   x-data
+                  x-on:keydown.enter="if ($event.target.tagName === 'INPUT') { $event.preventDefault(); $wire.save() }"
                   x-on:quick-entry-saved.window="$nextTick(() => document.querySelector('[data-testid=quick-number]')?.focus())">
                 {{ $this->form }}
 

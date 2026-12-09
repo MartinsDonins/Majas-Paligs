@@ -47,7 +47,7 @@ it('renders every resident parking page in LV and RU', function (): void {
 
     $this->resident->forceFill(['locale' => 'ru'])->save();
     $this->actingAs($this->resident)->get('/b/pages-house/parking')->assertOk()
-        ->assertSee('Проверить авто')
+        ->assertSee('Найти пропуск')
         ->assertSee('за лобовым стеклом');
 });
 

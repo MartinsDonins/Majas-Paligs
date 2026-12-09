@@ -26,9 +26,29 @@
         @if ($cars === [])
             <p class="text-sm text-gray-500" data-testid="guests-empty">{{ __('parking.guests.empty') }}</p>
         @else
-            {{-- The table scrolls inside its own box on a phone; the page itself never scrolls sideways. --}}
-            <div class="-mx-2 overflow-x-auto">
-                <table class="w-full min-w-[40rem] text-start text-sm" data-testid="guests-cars-table">
+            {{-- Phones: one card per car (no cramped table); from md up a sortable-looking table. --}}
+            <ul class="grid gap-3 md:hidden" data-testid="guests-cars-cards">
+                @foreach ($cars as $car)
+                    <li class="rounded-xl border border-gray-200 p-3 dark:border-white/10" data-ref="{{ $car['ref'] }}">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="font-mono font-semibold">{{ $car['ref'] }}</span>
+                            <span class="text-sm tabular-nums"><span class="text-xl font-bold">{{ $car['days_30'] }}</span> / {{ $car['days_90'] }} {{ __('parking.guests.col_days_short') }}</span>
+                        </div>
+                        <p class="mt-1 text-xs text-gray-500">{{ __('parking.guests.col_permits') }}: {{ $car['permits'] }} · {{ __('parking.guests.col_last') }}: {{ \Carbon\CarbonImmutable::parse($car['last_seen'])->format('d.m.Y') }}</p>
+                        <div class="mt-2 flex flex-wrap items-center gap-1">
+                            @if ($car['frequent'])
+                                <x-filament::badge color="warning" icon="heroicon-o-flag">{{ __('parking.guests.flag_frequent') }}</x-filament::badge>
+                            @endif
+                            @if ($car['registered'])
+                                <x-filament::badge color="info" icon="heroicon-o-home">{{ __('parking.guests.flag_registered') }}</x-filament::badge>
+                            @endif
+                            <span class="ms-auto">{{ ($this->revealAction)(['ref' => $car['ref']]) }}</span>
+                        </div>
+                    </li>
+                @endforeach
+            </ul>
+            <div class="hidden overflow-x-auto md:block">
+                <table class="w-full text-start text-sm" data-testid="guests-cars-table">
                     <thead>
                         <tr class="border-b border-gray-200 text-start text-xs uppercase tracking-wide text-gray-500 dark:border-white/10">
                             <th class="px-2 py-2 text-start">{{ __('parking.guests.col_car') }}</th>

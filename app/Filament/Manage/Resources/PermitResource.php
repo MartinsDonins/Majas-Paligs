@@ -102,14 +102,15 @@ final class PermitResource extends Resource
                     ->icon(fn (PermitType $state) => $state === PermitType::Main ? Heroicon::OutlinedHome : Heroicon::OutlinedUserGroup)
                     ->formatStateUsing(fn (PermitType $state) => $state->label()),
                 TextColumn::make('apartment.number')->label(__('admin.apartment.number'))->sortable(),
-                TextColumn::make('apartment.section.number')->label(__('admin.parking.register.stairwell'))
+                // R4: a phone shows number, type, apartment and status; the end date from sm, the rest from md / lg / xl up.
+                TextColumn::make('apartment.section.number')->label(__('admin.parking.register.stairwell'))->visibleFrom('lg')
                     ->formatStateUsing(fn ($state) => $state !== null ? __('admin.parking.register.stairwell_n', ['n' => $state]) : '—'),
-                TextColumn::make('plate')->label(__('admin.parking.register.vehicle'))->fontFamily('mono')
+                TextColumn::make('plate')->label(__('admin.parking.register.vehicle'))->fontFamily('mono')->visibleFrom('md')
                     ->getStateUsing(fn (Permit $record): string => $record->type === PermitType::Main
                         ? self::vehicleAlias($record->vehicle)
                         : __('admin.parking.register.observations', ['n' => (int) ($record->observations_count ?? 0)])),
-                TextColumn::make('valid_from')->label(__('admin.parking.permit.valid_from'))->date('d.m.Y')->sortable(),
-                TextColumn::make('valid_to')->label(__('admin.parking.permit.valid_to'))->date('d.m.Y')->placeholder('—')->sortable()
+                TextColumn::make('valid_from')->label(__('admin.parking.permit.valid_from'))->date('d.m.Y')->sortable()->visibleFrom('xl'),
+                TextColumn::make('valid_to')->label(__('admin.parking.permit.valid_to'))->date('d.m.Y')->placeholder('—')->sortable()->visibleFrom('sm')
                     ->description(fn (Permit $record): ?string => self::endsIn($record)),
                 TextColumn::make('state')->label(__('admin.parking.permit.status'))->badge()
                     ->getStateUsing(fn (Permit $record): string => $record->displayState())
@@ -126,11 +127,11 @@ final class PermitResource extends Resource
                         default => 'gray',
                     }),
                 TextColumn::make('source')->label(__('admin.parking.register.source'))
-                    ->formatStateUsing(fn (PermitSource $state) => $state->label())->toggleable(),
+                    ->formatStateUsing(fn (PermitSource $state) => $state->label())->toggleable()->visibleFrom('xl'),
                 TextColumn::make('apartment_permits')->label(__('admin.parking.register.apartment_permits'))
                     ->getStateUsing(fn (Permit $record, HasTable $livewire): string => self::apartmentCounts($record, $livewire))
-                    ->toggleable(),
-                TextColumn::make('flags')->label(__('admin.parking.register.flags'))->badge()->color('warning')
+                    ->toggleable()->visibleFrom('xl'),
+                TextColumn::make('flags')->label(__('admin.parking.register.flags'))->badge()->color('warning')->visibleFrom('md')
                     ->icon(Heroicon::OutlinedFlag)
                     ->getStateUsing(fn (Permit $record, HasTable $livewire): array => array_map(
                         static fn (string $f): string => __('admin.parking.register.flag.'.$f),
