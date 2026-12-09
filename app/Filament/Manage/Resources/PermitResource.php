@@ -17,6 +17,7 @@ use App\Models\Section;
 use App\Models\Vehicle;
 use App\Services\Parking\ParkingActionFailed;
 use App\Services\Parking\PermitObservationService;
+use App\Services\Parking\PermitQuickEntryService;
 use App\Services\Parking\PermitRegisterQuery;
 use App\Services\Parking\PermitService;
 use App\Services\Parking\RevealService;
@@ -28,6 +29,7 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Utilities\Get;
@@ -48,7 +50,9 @@ use Illuminate\Support\Facades\Gate;
  * query per page, no decryption). Filters: type, status, stairwell, validity, source, "Dzīvokļi ar vairāk nekā 1
  * caurlaidi", "Viesu caurlaide vienmēr vienam auto", main without vehicle, vehicle pending, conflict.
  *
- * Actions: issue, replace on a plate change (history kept), return / lost / revoke, "Atzīmēt redzēto auto" on guest
+ * Actions: issue (and R4 "Caurlaides — ātrā ievade", PermitQuickEntryPage), "Pievienot auto" (R4, find-or-create an
+ * active car of the apartment, optionally bound), replace on a plate change (history kept), return / lost / revoke,
+ * "Atzīmēt redzēto auto" on guest
  * permits (sealed observation, no lookup quota, audited), Reveal of a main permit's car (existing RevealService: reason,
  * 10/day, resident notice), bulk "Pagarināt līdz…" (mfa step-up). Global search stays off.
  */
@@ -223,6 +227,35 @@ final class PermitResource extends Resource
                             return;
                         }
                         Notification::make()->success()->title(__('admin.parking.saved'))->send();
+                    }),
+                // R4 "Pievienot auto": an active car for the permit's apartment straight from the list (reused when that
+                // plate is already registered there; refused when it is active in another apartment). Optionally bound to
+                // this main permit as a plate change (history kept). Never shows the plate afterwards — only the alias.
+                Action::make('addVehicle')
+                    ->label(__('parking.quick.add_vehicle'))
+                    ->icon(Heroicon::OutlinedPlusCircle)
+                    ->visible(fn (Permit $record): bool => $record->status === PermitStatus::Active && Gate::allows('update', $record))
+                    ->modalDescription(__('parking.quick.add_vehicle_help'))
+                    ->schema([
+                        TextInput::make('plate')->label(__('admin.parking.vehicle.plate'))->required()->maxLength(16)
+                            ->autocomplete('off')->extraInputAttributes(['spellcheck' => 'false', 'autocapitalize' => 'characters', 'data-testid' => 'add-vehicle-plate']),
+                        Toggle::make('bind')->label(__('parking.quick.add_vehicle_bind'))
+                            ->helperText(__('parking.quick.add_vehicle_bind_help'))
+                            ->visible(fn (Permit $record): bool => $record->type === PermitType::Main),
+                    ])
+                    ->action(function (Permit $record, array $data): void {
+                        Gate::authorize('update', $record);
+                        try {
+                            $r = app(PermitQuickEntryService::class)->addVehicle(self::actor(), $record, (string) $data['plate'], (bool) ($data['bind'] ?? false));
+                        } catch (ParkingActionFailed $e) {
+                            Notification::make()->danger()->title($e->label())->send();
+
+                            return;
+                        }
+                        self::$register = [];
+                        Notification::make()->success()
+                            ->title($r['created'] ? __('parking.quick.add_vehicle_done', ['alias' => self::vehicleAlias($r['vehicle'])]) : __('parking.quick.add_vehicle_reused', ['alias' => self::vehicleAlias($r['vehicle'])]))
+                            ->send();
                     }),
                 Action::make('observe')
                     ->label(__('admin.parking.register.observe'))
