@@ -74,7 +74,7 @@
                     @if (! $canReport)
                         <x-ui.banner variant="info" icon="clock">{{ __('parking.pending_read_only') }}</x-ui.banner>
                     @else
-                        <form x-data="plateForm" data-method="reportGuest" x-on:submit="submit" class="stack" novalidate>
+                        <form x-data="plateForm" data-method="reportGuest" data-keep="1" x-on:submit="submit" class="stack" novalidate>
                             <x-ui.field id="guest-number" :label="__('parking.guest.number')" :help="__('parking.guest.number_help')"
                                         :error="$error === 'invalid_number' ? __('parking.guest.number_invalid') : null">
                                 <input id="guest-number" type="text" wire:model="guestNumber" class="input input-lg tnum" maxlength="32"
