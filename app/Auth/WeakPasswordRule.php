@@ -11,7 +11,8 @@ use Illuminate\Contracts\Validation\ValidationRule;
  * Account password policy (ADR 0009, same idea as WeakPinRule): at least 10 characters (at most 128), and not
  * guessable. Refused:
  * - fewer than 5 different characters ("aaaaaaaaaa", "abababab12");
- * - a run on the keyboard, the alphabet or the digits, also reversed ("qwertyuiop", "1234567890", "йцукенгшщз");
+ * - a run on the keyboard, the alphabet or the digits, also reversed ("qwertyuiop", "1234567890", "йцукенгшщз"), also
+ *   glued from such runs ("asdf123456", "qwer!123456");
  * - an entry of the bundled deny-list (resources/data/common-passwords.txt: the most common / breached passwords in
  *   EN, LV and RU), matched on the whole password and on its core — leading / trailing digits and symbols removed,
  *   common substitutions undone ("P@ssw0rd2024!" → "password");
@@ -86,10 +87,14 @@ final class WeakPasswordRule implements ValidationRule
         }
 
         $compact = (string) preg_replace('/[\s\-_.]+/u', '', $lower);
-        foreach (self::RUNS as $run) {
-            if (mb_strlen($compact, 'UTF-8') >= 6 && (str_contains($run, $compact) || str_contains(self::reverse($run), $compact))) {
-                return 'sequence';
-            }
+        if (mb_strlen($compact, 'UTF-8') >= 6 && self::isRun($compact)) {
+            return 'sequence';
+        }
+
+        // Glued runs: every letter / digit block is itself a run ("asdf123456", "qwer!123456", "654321zyx").
+        $blocks = preg_split('/[^\p{L}\p{N}]+|(?<=\p{L})(?=\p{N})|(?<=\p{N})(?=\p{L})/u', $compact, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        if ($blocks !== [] && array_filter($blocks, static fn (string $b): bool => mb_strlen($b, 'UTF-8') < 3 || ! self::isRun($b)) === []) {
+            return 'sequence';
         }
 
         $list = self::denyList();
@@ -147,6 +152,17 @@ final class WeakPasswordRule implements ValidationRule
 
         // A leading "@" / "$" (e.g. "@dmin12345") is a letter, too.
         return (string) preg_replace_callback('/^[@$](?=\p{L})/u', static fn (array $m): string => $m[0] === '@' ? 'a' : 's', $inner);
+    }
+
+    private static function isRun(string $value): bool
+    {
+        foreach (self::RUNS as $run) {
+            if (str_contains($run, $value) || str_contains(self::reverse($run), $value)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static function reverse(string $value): string

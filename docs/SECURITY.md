@@ -209,10 +209,10 @@ Review fixes 0.0.12:
 - **Limiters:** per IP 20 wrong / h (cooldown message keyed to the device only), per account 5 wrong → 15 min and
   10 wrong / 24 h → password login of that account stops for the window (audit `password.locked`, count-only alert);
   `password-global` / `password-global-unknown` are alert-only; route throttle `login-password` 40 / 15 min per IP.
-  Same answer and same Argon2id work (dummy verify) for unknown e-mail, erased, no password, unverified e-mail, wrong
+  Same answer and same Argon2id work (one verify against a cached dummy hash) for unknown e-mail, erased, no password, unverified e-mail, wrong
   password, cooldown. Only the password way in is limited: e-mail code, PIN and passkeys keep working.
 - **Step-up:** a password login = the `any` level (like an e-mail login), never `mfa` / `strong`, never verifies the
-  e-mail. Administrators keep passkey / TOTP / trusted device; a password login on a trusted device asks for nothing
+  e-mail; for MFA roles it is not even that, and never the proof for enrolling a first passkey / authenticator. Administrators keep passkey / TOTP / trusted device; a password login on a trusted device asks for nothing
   else (no step-up, no passkey offer).
 - **Set / change / remove** ("Ieeja un drošība"): needs an e-mail proven by a link / code and a fresh step-up
   (`strong` when the account has a second factor, otherwise `any`); bumps the epoch (other sessions, remember cookies,

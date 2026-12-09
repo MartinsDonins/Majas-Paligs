@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Auth;
 
 use Illuminate\Contracts\Hashing\Hasher;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 
 /**
@@ -33,11 +34,17 @@ class PasswordHasher
     }
 
     /**
-     * Burn the same CPU / memory as a real verification.
+     * Burn the same CPU / memory as a real verification — and ONLY that: the dummy hash is made once per cost setting
+     * and kept in the cache, so the dummy path is one verify like a wrong password (a fresh hash per request would make
+     * unknown e-mails twice as slow — a timing oracle).
      */
     public function dummyVerify(#[\SensitiveParameter] string $password): void
     {
-        $this->dummyHash ??= $this->hash('dummy-'.bin2hex(random_bytes(8)));
+        $options = $this->options();
+        $this->dummyHash ??= (string) Cache::rememberForever(
+            'pw-dummy-hash:'.$options['memory'].':'.$options['time'].':'.$options['threads'],
+            fn (): string => $this->hash('dummy-'.bin2hex(random_bytes(16))),
+        );
         password_verify($password, $this->dummyHash);
     }
 

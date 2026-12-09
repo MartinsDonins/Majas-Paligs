@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Notifications\LimiterAlert;
 use App\Notifications\MagicLoginLink;
 use App\Notifications\SecurityChangedNotice;
+use App\Notifications\StepUpCode;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Notification;
@@ -268,6 +269,46 @@ it('still offers a passkey to an administrator on an untrusted device and keeps 
     postPassword('pw-admin-new@example.test', GOOD_PASSWORD)->assertRedirect(route('me.passkey'));
     $this->assertAuthenticatedAs($admin);
     $this->get('/admin/platform')->assertRedirect(route('step-up'));
+
+    // A (possibly phished) password alone never enrols the first passkey / authenticator of an MFA role: the mailbox
+    // is proven once first (e-mail step-up code), then the passkey can be added.
+    $stepUp = app(StepUpService::class);
+    expect($stepUp->hasFresh($admin))->toBeFalse()
+        ->and($stepUp->mayAddFactor($admin))->toBeFalse()
+        ->and($stepUp->mayChangePassword($admin))->toBeFalse();
+
+    $stepUp->sendEmailCode($admin);
+    $code = null;
+    Notification::assertSentTo($admin, StepUpCode::class, function ($n) use (&$code): bool {
+        $code = (fn () => $this->code)->call($n);
+
+        return true;
+    });
+    expect($stepUp->verifyEmailCode($admin, (string) $code))->toBeTrue()
+        ->and($stepUp->mayAddFactor($admin))->toBeTrue();
+});
+
+it('lets a resident (no MFA role) add a first passkey right after a password login', function (): void {
+    $user = passwordUser('pw-resident-factor@example.test');
+
+    postPassword('pw-resident-factor@example.test', GOOD_PASSWORD)->assertRedirect();
+
+    expect(app(StepUpService::class)->mayAddFactor($user))->toBeTrue();
+});
+
+it('sends an expired password form back to /login with the e-mail kept instead of the 419 page', function (): void {
+    passwordUser('pw-expired@example.test');
+    // CSRF is skipped in unit tests; switch that off for this request only.
+    $this->app->instance('env', 'local');
+
+    $this->withSession(['_token' => 'live-token'])
+        ->post('/login/password', ['_token' => 'dead-token', 'email' => 'pw-expired@example.test', 'password' => GOOD_PASSWORD])
+        ->assertRedirect(route('login'));
+    $this->assertGuest();
+
+    $this->app->instance('env', 'testing');
+    $this->get('/login')->assertSee(__('auth.password.form_expired'))->assertSee('value="pw-expired@example.test"', false)
+        ->assertDontSee(GOOD_PASSWORD);
 });
 
 // ---- remember me with and without a password ----

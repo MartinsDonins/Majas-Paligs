@@ -225,7 +225,7 @@
     "me.privacy.title": "Конфиденциальность и безопасность",
     "me.privacy.link": "Мои данные, экспорт и удаление",
     "me.security.title": "Вход и безопасность",
-    "me.security.link": "Вход по отпечатку / Face ID и безопасность",
+    "me.security.link": "Пароль, отпечаток / Face ID и безопасность",
     "me.security.lead": "Как вы входите и подтверждаете важные действия.",
     "me.security.intro": "Код из приложения (Google Authenticator, Microsoft Authenticator, Aegis) — если ключ входа использовать нельзя.",
     "me.security.setup": "Включить аутентификатор",
@@ -1528,5 +1528,6 @@
     "alerts.limiter.password-global": "Ошибки паролей на всей платформе",
     "alerts.limiter.password-global-unknown": "Попытки входа с неизвестными e-mail на всей платформе",
     "alerts.limiter.password-account-lock": "Вход по паролю для одной учётной записи временно остановлен после многих ошибочных попыток",
-    "enum.login_token_purpose.password_reset": "Задание пароля"
+    "enum.login_token_purpose.password_reset": "Задание пароля",
+    "auth.password.form_expired": "Страница была открыта слишком долго. Введите пароль ещё раз."
 }

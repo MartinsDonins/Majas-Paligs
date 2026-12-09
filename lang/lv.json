@@ -225,7 +225,7 @@
     "me.privacy.title": "Privātums un drošība",
     "me.privacy.link": "Mani dati, eksports un dzēšana",
     "me.security.title": "Ieeja un drošība",
-    "me.security.link": "Ieeja ar pirkstu / Face ID un drošība",
+    "me.security.link": "Parole, pirksts / Face ID un drošība",
     "me.security.lead": "Kā Jūs ieejat un apstiprināt svarīgas darbības.",
     "me.security.intro": "Kods no lietotnes (Google Authenticator, Microsoft Authenticator, Aegis) — ja ieejas atslēgu nevar izmantot.",
     "me.security.setup": "Ieslēgt autentifikatoru",
@@ -1528,5 +1528,6 @@
     "alerts.limiter.password-global": "Paroļu kļūdas visā platformā",
     "alerts.limiter.password-global-unknown": "Ieejas mēģinājumi ar nezināmiem e-pastiem visā platformā",
     "alerts.limiter.password-account-lock": "Paroles ieeja vienam kontam uz laiku apturēta pēc daudziem kļūdainiem mēģinājumiem",
-    "enum.login_token_purpose.password_reset": "Paroles iestatīšana"
+    "enum.login_token_purpose.password_reset": "Paroles iestatīšana",
+    "auth.password.form_expired": "Lapa bija atvērta pārāk ilgi. Ievadiet paroli vēlreiz."
 }

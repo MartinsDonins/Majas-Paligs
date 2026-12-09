@@ -44,12 +44,13 @@ final class LoginCompleter
         // first-factor proof for adding a FIRST passkey / authenticator (StepUpService::mayAddFactor).
         session()->put(StepUpService::LOGIN_KEY, ['user' => (int) $user->id, 'at' => now()->getTimestamp(), 'method' => $method]);
         // A password (ADR 0009) is a knowledge factor of the same weight as the e-mail code: it satisfies the `any` level
-        // (section elders) but never `mfa` / `strong` — a password is not a second factor.
+        // (section elders) but never `mfa` / `strong` — a password is not a second factor. For the MFA roles it counts
+        // for nothing (StepUpService::mayAddFactor): they reach their panels through a passkey / TOTP / trusted device.
         if ($method === 'passkey') {
             $this->stepUp->markFresh($user, 'passkey');
         } elseif (str_starts_with($method, 'email')) {
             $this->stepUp->markFresh($user, 'email');
-        } elseif ($method === 'password') {
+        } elseif ($method === 'password' && ! $this->stepUp->requiresMfa($user)) {
             $this->stepUp->markFresh($user, 'password');
         }
 

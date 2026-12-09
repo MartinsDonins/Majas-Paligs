@@ -16,7 +16,9 @@ without e-mail.
    "Citi veidi", clearly secondary: e-mail code (`/login/email`), apartment code + PIN from the mailbox letter
    (`/login/pin`), passkey ("Ieiet ar pirkstu / Face ID", also in the e-mail field's autofill). `/join` is unchanged.
    The form is a native POST to `/login/password`: password managers fill and save it, it works without JavaScript,
-   and the password is never a Livewire property / snapshot.
+   and the password is never a Livewire property / snapshot. An expired CSRF token on it (a tab or the installed app
+   left open) returns to `/login` with the e-mail kept and a calm note, not the generic 419 page. The show / hide
+   toggle is a 48 px text button under the field ("Rādīt / Slēpt"), never icon-only (DESIGN-SYSTEM §10).
 2. **Storage**: `users.password_hash` (Argon2id through Laravel hashing, cost from `MAJAS_ARGON_*` like the PIN;
    rehashed on login when the cost changes) + `users.password_set_at`. A password signs in with the **e-mail**, so it
    needs an e-mail proven by a link / code; PIN-only accounts cannot set one.
@@ -30,12 +32,16 @@ without e-mail.
    24 h → password login of that account stops for the rest of the window, audited `password.locked`, count-only
    platform alert). The platform-wide monitor is **alert-only** (`password-global`, `password-global-unknown`). Unknown
    e-mail, erased account, no password, unverified e-mail, wrong password and an account in cooldown get **the same
-   answer after the same Argon2id work** (dummy verify). Only the password way in is limited — the e-mail code, PIN and
+   answer after the same Argon2id work** (one verify against a dummy hash that is made once per cost setting and kept
+   in the cache — never a fresh hash per request). Only the password way in is limited — the e-mail code, PIN and
    passkeys of that account keep working, so typing wrong passwords for someone's e-mail cannot lock them out. A route
    throttle (`login-password`, 40 / 15 min per IP) guards the Argon2id endpoint itself.
 5. **What a password login proves**: the same weight as an e-mail code. It satisfies the `any` step-up level (section
    elders) for the normal window, never `mfa` or `strong`: a password is not a second factor. It does not verify the
-   e-mail. Administrators keep passkey / TOTP + the 30-day trusted device (security review decision for roles that can
+   e-mail. For the MFA roles (platform_admin, building_admin, parking_officer) it counts for nothing beyond the login
+   itself: in particular it is never the first-factor proof for enrolling their FIRST passkey / authenticator
+   (`StepUpService::mayAddFactor`) — a phished password alone must not be able to add the attacker's passkey and open
+   the panels; such an account proves the mailbox once (e-mail code) before its first second factor. Administrators keep passkey / TOTP + the 30-day trusted device (security review decision for roles that can
    reveal plate → apartment); **on a trusted device a password login asks for nothing else** — no step-up (the trusted
    device is adopted) and no passkey offer.
 6. **Changing the password** ("Ieeja un drošība" → Parole: set / change / remove) needs a fresh step-up
@@ -70,6 +76,8 @@ without e-mail.
   passwords to a third party.
 - A password change ends all trusted devices (they are bound to the epoch, ADR 0006): an administrator re-trusts the
   device once after the change.
+- An administrator without any second factor yet still needs one e-mail code before the first passkey (the password
+  does not count there) — one extra step once, in exchange for "a password alone never opens a panel".
 
 ## Consequences
 - New columns `users.password_hash`, `users.password_set_at`; `login_tokens.purpose` += `password_reset`. In the GDPR

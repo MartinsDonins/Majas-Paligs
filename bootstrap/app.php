@@ -27,6 +27,7 @@ use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
 use Sentry\Laravel\Integration;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -90,6 +91,19 @@ return Application::configure(basePath: dirname(__DIR__))
             : response()->view('errors.409', [], 409));
 
         $exceptions->dontFlash(['c', 't', 'token', 'code', 'pin', 'new_pin', 'temp_code', 'signature']);
+
+        // ADR 0009: the password form is a native POST. A tab or installed app left on /login past the guest session
+        // posts a dead CSRF token — send the person back to the form with the e-mail kept (never the password) and a
+        // calm note, instead of the generic 419 page.
+        $exceptions->render(static function (HttpException $e, Request $request) {
+            if ($e->getStatusCode() !== 419 || ! $request->isMethod('POST') || ! $request->routeIs('login.password')) {
+                return null;
+            }
+
+            return redirect()->route('login')
+                ->with('login_email', mb_substr(trim((string) $request->input('email', '')), 0, 254))
+                ->with('status', 'form_expired');
+        });
 
         // Operator error log (OPS-001, read by the MCP `app_status` tool): reported exceptions only, scrubbed and
         // throttled; never throws, never stops reporting.

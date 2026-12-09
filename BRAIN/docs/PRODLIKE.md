@@ -71,6 +71,10 @@ curl -s -X DELETE 'http://127.0.0.1:8036/api/v1/search?query=to:"admin@example.t
 
 Any `@example.test` address can log in by e-mail code. A new address becomes a plain account and lands on `/join`.
 
+Round 4 (ADR 0009): `/login` is e-mail + password; the e-mail code is on `/login/email` (the smoke / QA / passkey
+scripts use it). The first `up.sh` run also mails `admin@example.test` a "set your password" link (Mailpit, 60 min,
+`/login/reset#t=…`); a new one: `scripts/prodlike/dc.sh exec web php artisan majas:password-link admin@example.test`.
+
 ## 5. TOTP code for the platform admin
 
 ```sh

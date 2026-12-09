@@ -128,6 +128,10 @@ class StepUpService
      * Who may ADD a sign-in factor (passkey or authenticator app): an account that already has one needs a fresh
      * second factor in this session (otherwise a mailbox or session thief could add their own and bypass it); an
      * account without one needs a fresh first-factor proof — an e-mail step-up, or a login in the last 15 minutes.
+     *
+     * ADR 0009: for the roles that need MFA (they reach plate → apartment, exports, approvals) a PASSWORD is never that
+     * proof — a phished password alone must not be able to enrol the attacker's passkey and open the panels. Those
+     * accounts prove the mailbox once (e-mail code / link) before their first passkey or authenticator.
      */
     public function mayAddFactor(User $user): bool
     {
@@ -135,13 +139,17 @@ class StepUpService
             return $this->hasFreshStrongMfa($user);
         }
 
-        if ($this->hasFresh($user)) {
+        $passwordIsEnough = ! $this->requiresMfa($user);
+        $state = $this->state($user);
+
+        if ($this->hasFresh($user) && ($passwordIsEnough || ($state !== null && $state['method'] !== 'password'))) {
             return true;
         }
 
         $login = session(self::LOGIN_KEY);
 
         return is_array($login) && (int) ($login['user'] ?? 0) === (int) $user->id
+            && ($passwordIsEnough || ($login['method'] ?? '') !== 'password')
             && (int) ($login['at'] ?? 0) >= now()->subMinutes(self::RECENT_LOGIN_MINUTES)->getTimestamp();
     }
 

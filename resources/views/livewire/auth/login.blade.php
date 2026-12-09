@@ -2,8 +2,8 @@
 <div class="stack-lg">
     @if (session('status') === 'signed_out')
         <x-ui.banner variant="info" icon="log-in">{{ __('auth.email.signed_out') }}</x-ui.banner>
-    @elseif (session('status') === 'password_reset_invalid')
-        <x-ui.banner variant="warning" icon="circle-alert">{{ __('auth.password.reset_invalid') }}</x-ui.banner>
+    @elseif (session('status') === 'form_expired')
+        <x-ui.banner variant="info" icon="refresh-cw" data-testid="form-expired">{{ __('auth.password.form_expired') }}</x-ui.banner>
     @endif
 
     <section class="stack">
