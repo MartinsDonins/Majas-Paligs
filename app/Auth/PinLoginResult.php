@@ -7,8 +7,9 @@ namespace App\Auth;
 use App\Models\User;
 
 /**
- * Outcome of a PIN login. Every failure kind (unknown handle, wrong PIN, locked handle, building paused) is the
- * single generic `failed` result; `cooldown` is driven ONLY by the IP/device counter, never by the handle.
+ * Outcome of a PIN or password login. Every failure kind (unknown handle / e-mail, wrong PIN / password, locked
+ * handle / account, building paused) is the single generic `failed` result; `cooldown` is driven ONLY by the
+ * IP/device counter, never by the handle or the account.
  */
 final readonly class PinLoginResult
 {

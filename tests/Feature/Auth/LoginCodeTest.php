@@ -32,7 +32,7 @@ it('logs in with the 6-digit code from the same mail (single use)', function ():
     $this->assertAuthenticatedAs($user);
 
     auth()->logout();
-    $this->post('/login/code', ['email' => 'code@example.test', 'code' => $code])->assertRedirect(route('login'));
+    $this->post('/login/code', ['email' => 'code@example.test', 'code' => $code])->assertRedirect(route('login.email'));
     $this->assertGuest();
 });
 
@@ -46,6 +46,6 @@ it('burns the token after 5 wrong attempts', function (): void {
         $this->post('/login/code', ['email' => 'code@example.test', 'code' => $wrong]);
     }
 
-    $this->post('/login/code', ['email' => 'code@example.test', 'code' => $code])->assertRedirect(route('login'));
+    $this->post('/login/code', ['email' => 'code@example.test', 'code' => $code])->assertRedirect(route('login.email'));
     $this->assertGuest();
 });

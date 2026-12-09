@@ -30,6 +30,7 @@ use PragmaRX\Google2FA\Google2FA;
  *   counts as MFA for the normal step-up, NEVER for a dangerous action (hasFreshStrongMfa).
  * - `email` — 6-digit e-mail code, or an e-mail login in this session (same factor, same proof). Section elders;
  *   also the first-factor proof before a FIRST second factor is added. Never counts once the account has TOTP.
+ * - `password` — a password login in this session (ADR 0009): the same weight as `email`, never a second factor.
  *
  * Levels: any (hasFresh) < mfa (hasFreshMfa: passkey / totp / trusted; required for platform_admin,
  * building_admin, parking_officer) < strong (hasFreshStrongMfa: passkey / totp in THIS session — break-glass, granting
@@ -127,6 +128,10 @@ class StepUpService
      * Who may ADD a sign-in factor (passkey or authenticator app): an account that already has one needs a fresh
      * second factor in this session (otherwise a mailbox or session thief could add their own and bypass it); an
      * account without one needs a fresh first-factor proof — an e-mail step-up, or a login in the last 15 minutes.
+     *
+     * ADR 0009: for the roles that need MFA (they reach plate → apartment, exports, approvals) a PASSWORD is never that
+     * proof — a phished password alone must not be able to enrol the attacker's passkey and open the panels. Those
+     * accounts prove the mailbox once (e-mail code / link) before their first passkey or authenticator.
      */
     public function mayAddFactor(User $user): bool
     {
@@ -134,13 +139,17 @@ class StepUpService
             return $this->hasFreshStrongMfa($user);
         }
 
-        if ($this->hasFresh($user)) {
+        $passwordIsEnough = ! $this->requiresMfa($user);
+        $state = $this->state($user);
+
+        if ($this->hasFresh($user) && ($passwordIsEnough || ($state !== null && $state['method'] !== 'password'))) {
             return true;
         }
 
         $login = session(self::LOGIN_KEY);
 
         return is_array($login) && (int) ($login['user'] ?? 0) === (int) $user->id
+            && ($passwordIsEnough || ($login['method'] ?? '') !== 'password')
             && (int) ($login['at'] ?? 0) >= now()->subMinutes(self::RECENT_LOGIN_MINUTES)->getTimestamp();
     }
 
@@ -150,6 +159,17 @@ class StepUpService
     public function addFactorLevel(User $user): string
     {
         return $user->hasMfaFactor() ? 'strong' : 'any';
+    }
+
+    /**
+     * Who may set, change or remove the account password (ADR 0009) — a fresh step-up, never the bare session: an
+     * account with a second factor needs a passkey / TOTP of THIS session (a trusted device is not enough, like any
+     * other change of how the account signs in); otherwise a fresh first-factor proof (e-mail code, or an e-mail /
+     * password login of this session within the step-up window).
+     */
+    public function mayChangePassword(User $user): bool
+    {
+        return $user->hasMfaFactor() ? $this->hasFreshStrongMfa($user) : $this->hasFresh($user);
     }
 
     /**

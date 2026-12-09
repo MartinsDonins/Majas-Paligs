@@ -46,7 +46,7 @@ it('does not consume the token on GET, consumes it once on POST', function (): v
     $this->assertAuthenticatedAs($user);
 
     auth()->logout();
-    $this->post('/login/confirm', ['t' => $token])->assertRedirect(route('login'));
+    $this->post('/login/confirm', ['t' => $token])->assertRedirect(route('login.email'));
     $this->assertGuest();
 });
 
@@ -57,7 +57,7 @@ it('expires tokens after 15 minutes', function (): void {
 
     $this->travel(16)->minutes();
 
-    $this->post('/login/confirm', ['t' => $token])->assertRedirect(route('login'));
+    $this->post('/login/confirm', ['t' => $token])->assertRedirect(route('login.email'));
     $this->assertGuest();
 });
 

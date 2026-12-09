@@ -166,6 +166,9 @@ final class AppServiceProvider extends ServiceProvider
         RateLimiter::for('login-code', static fn (Request $r) => [
             Limit::perMinutes(15, 10)->by('login-code:'.$ip($r)),
         ]);
+        // ADR 0009: HTTP-level guard of the Argon2id endpoint (CPU / memory). The calm cooldown screen comes earlier, from
+        // PasswordAuthService's own IP limiter (20 wrong passwords per hour).
+        RateLimiter::for('login-password', static fn (Request $r) => Limit::perMinutes(15, 40)->by('login-password:'.$ip($r)));
 
         // MCP (round 3, docs/MCP.md): per client bucket before authentication, per token after it.
         RateLimiter::for('mcp-ip', static fn (Request $r) => Limit::perMinute((int) config('majas.mcp.per_ip_per_minute', 120))->by('mcp-ip:'.$ip($r)));

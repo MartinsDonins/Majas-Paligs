@@ -35,7 +35,7 @@ it('keeps the language chosen on the login page after logging in with the e-mail
     $user = makeUser($email); // users.locale = lv (the default for every account)
     member($user, $b, 1);
 
-    $page = phone('/login');
+    $page = phone('/login/email');
     $page->press('RU');
     // The reloaded page must be booted before typing: typed while the document is still loading, the value can be
     // replaced when Livewire binds wire:model (a test-speed race — no person types within milliseconds of a reload).
@@ -80,7 +80,7 @@ it('keeps the e-mail code step (and a half-typed code) across the LV/RU toggle',
     $email = browserEmail('ru-code');
     member(makeUser($email), $b, 1);
 
-    $page = phone('/login');
+    $page = phone('/login/email');
     $page->type('email', $email)->press(__('auth.email.send'))->waitForText(__('auth.email.sent_title'));
     $code = mailpitCode($email);
     $page->type('code', substr($code, 0, 3));

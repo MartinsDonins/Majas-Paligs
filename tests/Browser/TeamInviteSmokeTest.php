@@ -135,7 +135,7 @@ it('opens the /admin chooser and moves an old /manage bookmark into /admin/b in 
     grantRole($user, $a, BuildingRoleType::SectionElder, 1);
     grantRole($user, $c, BuildingRoleType::SectionElder, 1);
 
-    $page = phone('/login');
+    $page = phone('/login/email');
     $page->type('email', $email)->press(__('auth.email.send'))->waitForText(__('auth.email.sent_title'));
     $page->type('code', mailpitCode($email))->press(__('auth.login'));
     waitUntil($page, "location.pathname.startsWith('/b/')", 10);

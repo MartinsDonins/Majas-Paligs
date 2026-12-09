@@ -6,6 +6,7 @@ namespace App\Livewire\Me;
 
 use App\Audit\AuditLogger;
 use App\Auth\Passkeys\PasskeyService;
+use App\Auth\PasswordAuthService;
 use App\Auth\SessionEpoch;
 use App\Auth\StepUpService;
 use App\Auth\TrustedDevices;
@@ -22,7 +23,10 @@ use Livewire\Component;
 use PragmaRX\Google2FAQRCode\Google2FA;
 
 /**
- * "Ieeja un drošība" (/me/security, ADR 0006) — for every account:
+ * "Ieeja un drošība" (/me/security, ADR 0006 / 0009) — for every account:
+ * 0. Password ("Iestatīt paroli", ADR 0009) — set, change, remove. Needs an e-mail proven by a link / code and a fresh
+ *    step-up (StepUpService::mayChangePassword: a passkey / TOTP of THIS session when the account has a second factor,
+ *    otherwise an e-mail code or an e-mail / password login of this session). Every change ends the other sessions.
  * 1. Passkeys ("ieejas atslēgas": fingerprint / Face ID / screen lock) — add, list, remove. The primary way in for
  *    administrators: a passkey login is MFA, a passkey tap satisfies every step-up.
  * 2. Trusted devices ("Uzticēties šai ierīcei 30 dienas") — list, revoke one, revoke all; trust this one right after
@@ -51,6 +55,66 @@ final class Security extends Component
     public const AFTER_ENROL = 'mp.totp.after';
 
     public string $code = '';
+
+    public string $password = '';
+
+    public string $password_confirmation = '';
+
+    /**
+     * "Iestatīt paroli" / "Mainīt paroli" (ADR 0009).
+     */
+    public function savePassword(PasswordAuthService $passwords, StepUpService $stepUp): void
+    {
+        // The service validates (not $this->validate()), so the previous attempt's message is cleared here.
+        $this->resetErrorBag('password');
+        $user = $this->user();
+        $password = $this->password;
+        $confirmation = $this->password_confirmation;
+        $this->password = '';
+        $this->password_confirmation = '';
+
+        if (! self::mayUsePassword($user)) {
+            return;
+        }
+
+        if (! $stepUp->mayChangePassword($user)) {
+            $this->askStepUp($stepUp->addFactorLevel($user));
+
+            return;
+        }
+
+        $passwords->validateNew($user, $password, $confirmation);
+        $had = $user->hasPassword();
+        $passwords->set($user, $password, 'self');
+
+        session()->flash('status', $had ? 'password_changed' : 'password_set');
+        $this->redirectRoute('me.security');
+    }
+
+    public function removePassword(PasswordAuthService $passwords, StepUpService $stepUp): void
+    {
+        $user = $this->user();
+
+        if (! $user->hasPassword()) {
+            return;
+        }
+
+        if (! $stepUp->mayChangePassword($user)) {
+            $this->askStepUp($stepUp->addFactorLevel($user));
+
+            return;
+        }
+
+        $passwords->remove($user);
+        session()->flash('status', 'password_removed');
+        $this->redirectRoute('me.security');
+    }
+
+    /** A password signs in with the e-mail, so the account needs one, proven by a link / code. */
+    private static function mayUsePassword(User $user): bool
+    {
+        return $user->email !== null && $user->email_verified_at !== null;
+    }
 
     public function start(Google2FA $google2fa, StepUpService $stepUp): void
     {
@@ -248,6 +312,10 @@ final class Security extends Component
         $thisDevice = $devices->current($user, request());
 
         return view('livewire.me.security', [
+            'hasPassword' => $user->hasPassword(),
+            'passwordSetAt' => $user->password_set_at,
+            'mayUsePassword' => self::mayUsePassword($user),
+            'passwordNeedsStepUp' => ! $stepUp->mayChangePassword($user),
             'enabled' => $user->hasTotp(),
             'passkeys' => $user->passkeys()->orderBy('id')->get(),
             'devices' => TrustedDevice::query()->validFor($user)->orderByDesc('id')->get(),

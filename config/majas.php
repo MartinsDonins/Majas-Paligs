@@ -88,6 +88,31 @@ return [
         ],
     ],
 
+    /*
+     * E-mail + password (AUTH-007, ADR 0009) — the primary way in. Same shape of limiters as the PIN login: blocking per
+     * IP and per account, the platform-wide monitor is ALERT-ONLY. Every failure kind gets the same answer.
+     */
+    'password' => [
+        'min_length' => 10,
+        // Argon2id costs O(memory) per verify, so the length cap is also a CPU/memory guard.
+        'max_length' => 128,
+        'ip_per_hour' => 20,
+        'account_cooldown_after' => 5,
+        'account_cooldown_minutes' => 15,
+        // After this many wrong passwords in 24 h only the e-mail code, PIN and passkey still work for the account.
+        'account_daily_lock_after' => 10,
+        'global_failed_alert_per_hour' => 1000,
+        'global_unknown_alert_per_hour' => 300,
+        // "Set / reset your password" link (fragment token, hashed, single use).
+        'reset_ttl_minutes' => 60,
+        // Same env knobs as the PIN hasher: PHP defaults in production, cheap only in the test suite.
+        'argon' => [
+            'memory' => (int) env('MAJAS_ARGON_MEMORY', 65536),
+            'time' => (int) env('MAJAS_ARGON_TIME', 4),
+            'threads' => 1,
+        ],
+    ],
+
     'session' => [
         // Idle lifetime of a session on a device with "Atcerēties šo telefonu" (App\Http\Middleware\SessionLifetime).
         // Without the remember cookie: SESSION_LIFETIME (120) and the cookie ends with the browser.

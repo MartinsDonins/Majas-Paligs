@@ -85,6 +85,8 @@ final class AccountEraser
                 'email_verified_at' => null,
                 'login_handle' => null,
                 'pin_hash' => null,
+                'password_hash' => null,
+                'password_set_at' => null,
                 'pin_temp_code_hash' => null,
                 'pin_temp_code_expires_at' => null,
                 'pin_locked_until' => null,

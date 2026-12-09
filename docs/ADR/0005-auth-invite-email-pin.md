@@ -1,6 +1,7 @@
 # ADR 0005 — Authentication: invite code + e-mail magic link or handle + PIN
 
-- Status: accepted (implemented in Package A)
+- Status: accepted (implemented in Package A); "passwords are out" superseded by ADR 0009 (round 4: e-mail + password
+  is the primary way in, everything below stays as the alternative ways in)
 
 ## Context
 Residents range from teenagers to 80-year-olds without e-mail. Passwords, SMS (cost), Smart-ID and CAPTCHA are

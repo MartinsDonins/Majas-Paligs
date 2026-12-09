@@ -26,7 +26,10 @@ use App\Http\Middleware\EnsureSessionEpoch;
 use App\Http\Middleware\PreventRequestForgery;
 use App\Livewire\Admin\PlatformHouse;
 use App\Livewire\Auth\EmailLogin;
+use App\Livewire\Auth\ForgotPassword;
+use App\Livewire\Auth\Login;
 use App\Livewire\Auth\PinLogin;
+use App\Livewire\Auth\ResetPassword;
 use App\Livewire\Auth\SetNewPin;
 use App\Livewire\Auth\StepUp;
 use App\Livewire\Elder\Panel as ElderPanel;
@@ -86,11 +89,18 @@ Route::get('/join/access', ChooseAccess::class)->name('join.access')->middleware
 // token is in the fragment (#t=…), never in the URL the server sees. ----
 Route::get('/team-invite/{building:slug}', AcceptInvite::class)->middleware(['tenant', 'discard.query'])->name('team.accept');
 
-// ---- Login ----
+// ---- Login (ADR 0009): e-mail + password first; "Citi veidi" = e-mail code, apartment code + PIN, passkey ----
 Route::middleware('guest')->group(function (): void {
-    Route::get('/login', EmailLogin::class)->name('login')->middleware('discard.query');
+    Route::get('/login', Login::class)->name('login')->middleware('discard.query');
+    Route::get('/login/email', EmailLogin::class)->name('login.email')->middleware('discard.query');
     Route::get('/login/pin', PinLogin::class)->name('login.pin')->middleware('discard.query');
+    Route::get('/login/forgot', ForgotPassword::class)->name('login.forgot')->middleware('discard.query');
 });
+Route::post('/login/password', [LoginController::class, 'password'])->middleware(['guest', 'throttle:login-password'])->name('login.password');
+// "Set / reset your password" link: token in the fragment (#t=…), read by Alpine and passed to the component as an
+// action argument; legacy path tokens are answered with a 303 to the bare route (value discarded).
+Route::get('/login/reset', ResetPassword::class)->name('login.reset')->middleware('discard.query');
+Route::get('/login/reset/{token}', fn () => redirect('/login/reset', 303))->where('token', '.*')->name('login.reset.legacy');
 Route::get('/login/confirm', [LoginController::class, 'confirmPage'])->name('login.confirm')->middleware('discard.query');
 Route::get('/login/confirm/{token}', fn () => redirect('/login/confirm', 303))->where('token', '.*')->name('login.confirm.legacy');
 Route::post('/login/confirm', [LoginController::class, 'confirm'])->middleware('throttle:login-confirm')->name('login.confirm.submit');

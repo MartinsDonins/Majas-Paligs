@@ -143,14 +143,32 @@ document.addEventListener('alpine:init', () => {
         },
     }));
 
-    /** Show/hide toggle for the PIN pad ("Rādīt / Показать"). */
+    /**
+     * Show/hide toggle for the PIN pad and the password fields ("Rādīt / Slēpt"). Optional labels on the root element:
+     * data-show-label / data-hide-label (the button text follows the state; templates reference only properties).
+     */
     Alpine.data('revealToggle', () => ({
         shown: false,
+        showLabel: '',
+        hideLabel: '',
+        init() {
+            this.showLabel = this.$el.dataset.showLabel || '';
+            this.hideLabel = this.$el.dataset.hideLabel || '';
+        },
         toggle() {
             this.shown = !this.shown;
         },
+        get hidden() {
+            return !this.shown;
+        },
         get inputType() {
             return this.shown ? 'text' : 'password';
+        },
+        get pressed() {
+            return this.shown ? 'true' : 'false';
+        },
+        get label() {
+            return this.shown ? this.hideLabel : this.showLabel;
         },
     }));
 

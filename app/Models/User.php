@@ -39,6 +39,8 @@ use Spatie\LaravelPasskeys\Models\Concerns\HasPasskeys;
  * @property CarbonImmutable|null $email_verified_at
  * @property string|null $login_handle
  * @property string|null $pin_hash
+ * @property string|null $password_hash
+ * @property CarbonImmutable|null $password_set_at
  * @property int $pin_failed_count
  * @property int $auth_epoch
  * @property CarbonImmutable|null $pin_locked_until
@@ -67,7 +69,7 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
     ];
 
     protected $hidden = [
-        'pin_hash', 'pin_temp_code_hash', 'remember_token', 'app_authentication_secret',
+        'pin_hash', 'pin_temp_code_hash', 'password_hash', 'remember_token', 'app_authentication_secret',
         'app_authentication_recovery_codes',
     ];
 
@@ -84,6 +86,7 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
         return [
             'email_verified_at' => 'immutable_datetime',
             'pin_locked_until' => 'immutable_datetime',
+            'password_set_at' => 'immutable_datetime',
             'pin_temp_code_expires_at' => 'immutable_datetime',
             'pin_must_change' => 'boolean',
             'pin_failed_count' => 'integer',
@@ -106,10 +109,23 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
      * column every remember cookie was rejected and everyone was logged out after the 120-minute idle session
      * (QA ieeja-sesija). A stable per-account value keeps that check meaningful: the secret is still the 60-char
      * remember_token, which SessionEpoch::bump rotates on every credential change.
+     *
+     * ADR 0009: deliberately ALSO for accounts with a password. The password hash lives in `password_hash` and is
+     * verified only by PasswordAuthService; this value stays stable, so a password change never trips Filament's
+     * AuthenticateSession in the person's own session, while every OTHER session and remember cookie still ends through
+     * the epoch bump + remember-token rotation of that change.
      */
     public function getAuthPassword(): string
     {
         return 'passwordless:'.$this->getAuthIdentifier();
+    }
+
+    /**
+     * The account can sign in with e-mail + password (a password is set and the e-mail was proven by a link / code).
+     */
+    public function hasPassword(): bool
+    {
+        return $this->password_hash !== null;
     }
 
     /**

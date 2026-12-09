@@ -181,6 +181,8 @@ final class GdprExporter implements ShouldBeEncrypted, ShouldQueue
                 'adult_confirmed_at' => $user->is_adult_confirmed_at?->toIso8601String(),
                 'privacy_notice_version' => $user->notice_version_accepted,
                 'has_pin' => $user->pin_hash !== null,
+                'has_password' => $user->password_hash !== null,
+                'password_set_at' => $user->password_set_at?->toIso8601String(),
                 'has_totp' => $user->hasTotp(),
                 // Passkeys hold only public material; the export lists what the account can sign in with.
                 'passkeys' => $user->passkeys()->orderBy('id')->get()->map(static fn (Passkey $p): array => [

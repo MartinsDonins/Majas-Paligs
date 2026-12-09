@@ -29,6 +29,7 @@ http {
     }
     map $mp_path_raw $mp_path {
         "~^/login/confirm/"  "/login/confirm/[redacted]";
+        "~^/login/reset/"    "/login/reset/[redacted]";
         default              $mp_path_raw;
     }
 

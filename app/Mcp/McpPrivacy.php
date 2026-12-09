@@ -20,7 +20,7 @@ final class McpPrivacy
     /** Result keys that must never appear (whatever their value). */
     private const FORBIDDEN_KEYS = [
         'email', 'e_mail', 'phone', 'tel', 'plate', 'plate_number', 'display_name', 'full_name', 'first_name',
-        'last_name', 'login_handle', 'handle', 'pin', 'pin_hash', 'password', 'token', 'secret', 'code', 'invite_code',
+        'last_name', 'login_handle', 'handle', 'pin', 'pin_hash', 'password', 'password_hash', 'token', 'secret', 'code', 'invite_code',
         'note', 'note_private', 'comment', 'reason_text', 'ip', 'ip_hmac', 'contact',
     ];
 

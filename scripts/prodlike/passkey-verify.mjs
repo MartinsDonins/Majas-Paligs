@@ -54,7 +54,7 @@ const waitPath = (page, test, timeout = 15_000) => page.waitForURL((u) => test(u
 
 async function emailLogin(page) {
     await fetch(search(ADMIN), { method: 'DELETE' });
-    await page.goto(`${BASE}/login`);
+    await page.goto(`${BASE}/login/email`);
     await page.fill('#email', ADMIN);
     await page.locator('form[wire\\:submit="send"] button[type="submit"]').click();
     await page.locator('form[action$="/login/code"] #code').waitFor({ timeout: 15_000 });
