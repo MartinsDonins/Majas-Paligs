@@ -31,7 +31,7 @@ beforeEach(function (): void {
     $this->b = parkingHouse('guest-house');
     $this->officer = parkingOfficer($this->b, 'officer@example.test');
     $this->resident = parkingResident($this->b, 1);
-    activeVehicle($this->b, 5, 'AB1234', $this->officer);
+    permittedVehicle($this->b, 5, 'AB1234', $this->officer);
     $this->guest = inBuilding($this->b, fn () => app(PermitService::class)->issue(
         $this->officer, apartment($this->b, 5), 'V-0105', PermitType::Guest, null,
         CarbonImmutable::now('Europe/Riga')->subDay(), CarbonImmutable::now('Europe/Riga')->addMonth(),

@@ -52,7 +52,7 @@ it('renders every resident parking page in LV and RU', function (): void {
 });
 
 it('smoke: lookup → not found → report → thanks (HTTP + Livewire level)', function (): void {
-    activeVehicle($this->b, 9, 'AB1234', $this->officer);
+    permittedVehicle($this->b, 9, 'AB1234', $this->officer);
 
     $this->actingAs($this->resident)->get('/b/pages-house/parking')->assertOk()->assertSee('data-plate', false);
 

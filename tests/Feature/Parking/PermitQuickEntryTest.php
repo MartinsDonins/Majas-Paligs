@@ -95,17 +95,22 @@ it('activates a pending declaration of the same plate instead of duplicating it'
     inBuilding($b2, fn () => expect(Vehicle::query()->sole()->status)->toBe(VehicleStatus::Active));
 });
 
-it('warns about duplicate numbers and plates with codes only', function (): void {
+it('warns about duplicate numbers and plate typos with codes only — never whether a plate is registered', function (): void {
     activeVehicle($this->b, 9, 'ZZ9999', $this->officer);
+    activeVehicle($this->b, 3, 'AB1234', $this->officer);
     inBuilding($this->b, fn () => quick($this)->save($this->officer, apartment($this->b, 5), 'V-5', PermitType::Guest, [], null));
 
     $w = inBuilding($this->b, fn () => quick($this)->check(apartment($this->b, 3), 'v-5', PermitType::Guest, ['ZZ9999', 'zz 9999', '!!']));
     expect($w['errors'])->toContain('number_elsewhere')->toContain('plate_twice')->toContain('invalid_plate')
-        ->and($w['notes'])->toContain('plate_elsewhere_guest')
         ->and(json_encode($w))->not->toContain('ZZ9999')->not->toContain('"9"');
 
     $main = inBuilding($this->b, fn () => quick($this)->check(apartment($this->b, 3), 'V-5', PermitType::Main, ['ZZ9999']));
-    expect($main['errors'])->toContain('plate_elsewhere')->and($main['notes'])->toContain('number_other_type');
+    expect($main['notes'])->toContain('number_other_type');
+
+    // A car of ANOTHER apartment, a car of THIS apartment and an unknown car look exactly the same before saving: the
+    // live check is no plate ↔ apartment oracle (RevealService stays the only route).
+    $answers = collect(['ZZ9999', 'AB1234', 'QQ0000'])->map(fn (string $p) => inBuilding($this->b, fn () => quick($this)->check(apartment($this->b, 3), 'P-77', PermitType::Main, [$p])));
+    expect($answers->unique(fn ($a) => json_encode($a))->count())->toBe(1);
 });
 
 it('saves on Enter in the page, clears for the next permit and keeps type + end date', function (): void {
@@ -187,4 +192,9 @@ it('adds a car inline from the permit list, optionally bound to the main permit'
             ->and(Permit::query()->findOrFail($permit->id)->status)->toBe(PermitStatus::Returned)
             ->and(Vehicle::query()->active()->count())->toBe(2);
     });
+});
+
+it('defaults the end date to the end of this year, or of next year in November / December', function (): void {
+    expect(PermitQuickEntryPage::defaultValidTo(CarbonImmutable::parse('2026-05-10')))->toBe('2026-12-31')
+        ->and(PermitQuickEntryPage::defaultValidTo(CarbonImmutable::parse('2026-12-09')))->toBe('2027-12-31');
 });

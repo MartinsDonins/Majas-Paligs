@@ -22,7 +22,7 @@ beforeEach(function (): void {
     $this->officer = parkingOfficer($this->b);
     $this->resident = parkingResident($this->b, 1);
     inBuilding($this->b, fn () => ParkingLot::query()->create(['name' => 'Pagalms']));
-    activeVehicle($this->b, 9, 'AB1234', $this->officer);
+    permittedVehicle($this->b, 9, 'AB1234', $this->officer);
 });
 
 function snapshotsContain(object $page, string $needle): bool

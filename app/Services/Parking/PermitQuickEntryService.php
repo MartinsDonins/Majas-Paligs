@@ -27,8 +27,9 @@ use Illuminate\Support\Facades\DB;
  * - guest permit: never plate-bound (D8) — every plate becomes an officer observation (PermitObservationService).
  *
  * check() gives the warnings before saving (codes only, never a plate or another apartment's number): same number
- * already active (here / elsewhere / other type), plate already registered here / in another apartment. Callers
- * authorise (PermitPolicy::create) — model guards enforce gate L1.
+ * already active (here / elsewhere / other type), plate format / typed twice. It never says whether a plate is
+ * registered (that would be an unaudited plate ↔ apartment check). Callers authorise (PermitPolicy::create) — model
+ * guards enforce gate L1.
  */
 final class PermitQuickEntryService
 {
@@ -74,9 +75,11 @@ final class PermitQuickEntryService
             }
         }
 
-        $building = CurrentBuilding::get();
+        // Plates: format only. Whether a plate is registered — here or in another apartment — is NOT answered live:
+        // that would be a plate ↔ apartment check without reason, cap, audit or notice (RevealService is the only route).
+        // A car active in another apartment is refused by save() (`conflict`), exactly like every officer flow.
         $seen = [];
-        foreach ($this->normalized($plates) as $i => $plate) {
+        foreach ($this->normalized($plates) as $plate) {
             if ($plate === null) {
                 $errors[] = 'invalid_plate';
 
@@ -84,28 +87,8 @@ final class PermitQuickEntryService
             }
             if (isset($seen[$plate])) {
                 $errors[] = 'plate_twice';
-
-                continue;
             }
             $seen[$plate] = true;
-
-            $bidx = $this->vault->currentBidx($building, $plate);
-            $active = Vehicle::query()->active()->withBidx($bidx)->first(['id', 'apartment_id']);
-            if ($active !== null && ($apartment === null || (int) $active->apartment_id !== (int) $apartment->id)) {
-                // A guest permit only records an observation: another apartment's car is information, not an error.
-                if ($type === PermitType::Main) {
-                    $errors[] = 'plate_elsewhere';
-                } else {
-                    $notes[] = 'plate_elsewhere_guest';
-                }
-            } elseif ($active !== null) {
-                $notes[] = 'plate_here';
-            }
-            if ($type === PermitType::Main && $i === 0 && $active !== null && $apartment !== null
-                && (int) $active->apartment_id === (int) $apartment->id
-                && Permit::query()->active()->where('type', PermitType::Main->value)->where('vehicle_id', $active->id)->exists()) {
-                $notes[] = 'plate_has_main';
-            }
         }
 
         return ['errors' => array_values(array_unique($errors)), 'notes' => array_values(array_unique($notes))];

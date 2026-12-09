@@ -22,7 +22,7 @@ beforeEach(function (): void {
     inBuilding($this->b, fn () => ParkingLot::query()->create(['name' => 'Pagalms']));
     $this->officer = parkingOfficer($this->b, browserEmail('r4-officer'));
     $this->resident = parkingResident($this->b, 1);
-    activeVehicle($this->b, 9, 'AB1234', $this->officer);
+    permittedVehicle($this->b, 9, 'AB1234', $this->officer);
     inBuilding($this->b, fn () => app(PermitService::class)->issue($this->officer, apartment($this->b, 5), 'V-0105', PermitType::Guest, null, CarbonImmutable::now('Europe/Riga')->subDay()));
 });
 
@@ -70,7 +70,6 @@ it('saves paper permits one after another with Enter in the quick entry', functi
 
     // The next one — a guest permit: type stays selectable, Enter again.
     $page->click(__('parking.quick.type_guest'));
-    $page->wait(1); // the type toggle is a live field: let its round trip land before typing the next number
     $page->type('[data-testid="quick-number"]', 'V-0007')->type('[data-testid="quick-apartment"]', '7')
         ->keys('[data-testid="quick-apartment"]', 'Enter');
     $page->waitForText(__('parking.quick.saved', ['number' => 'V-0007', 'apartment' => 7]));

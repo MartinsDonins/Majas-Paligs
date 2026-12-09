@@ -82,7 +82,8 @@ Round 4 parking (owner request 2026-12-09, PARK-014…PARK-017):
   same plate 3 times a day, and the house alert at 50 % / 100 % stays. Enumeration stays impractical: a phone-sized
   burst of 15 per hour gives a yes / no for 15 guessed plates, never an apartment. The migration moves only houses that
   still carry the untouched old default; a house quota set on purpose is kept. "Ir caurlaide" means the plate is an
-  ACTIVE (officer-verified) car of the house — it never says which apartment or which permit.
+  ACTIVE (officer-verified) car bound to an ACTIVE, in-date MAIN permit — a returned / revoked / expired permit answers
+  "Nav caurlaides" at once; it never says which apartment or which permit.
 - **Guest-permit reports by residents** ("Viesa caurlaide" tab): approved member + L2 + module (PermitPolicy::
   reportGuest); every attempt consumes the shared quota (reason `guest_report`, result NULL) — also for an unknown
   permit number, so permit numbers cannot be guessed for free; the answer is "Paldies, atzīmēts" + only whether that
@@ -97,8 +98,10 @@ Round 4 parking (owner request 2026-12-09, PARK-014…PARK-017):
   `RevealService::ACTIONS`), audited with the apartment members of a matching active car as data subjects + their
   e-mail notice. Threshold `PARKING_GUEST_FREQUENT_DAYS_30` (default 8 days in 30).
 - **Quick permit entry** (officer / admin, L1): the same services as the issuer's list import (VehicleRegistry sealed
-  plates, PermitService constraints) in one transaction per permit; warnings carry codes only (never another
-  apartment's number or a plate); below L1 the page shows the explanation card only, and model guards refuse writes.
+  plates, PermitService constraints) in one transaction per permit; live warnings carry codes only and cover permit
+  numbers and plate FORMAT — never whether a plate is registered here or elsewhere (that would be a plate ↔ apartment
+  check without reason, cap, audit or notice); a car active in another apartment is refused at save (`conflict`), as
+  in every officer flow. Below L1 the page shows the explanation card only, and model guards refuse writes.
 
 ## MCP server (round 3, MCP-001, `docs/ADR/0008-mcp-server.md`, `docs/MCP.md`)
 - `POST /mcp` (laravel/mcp, outside the `web` group: no session, cookie or CSRF). Only `Authorization: Bearer kmcp_…`

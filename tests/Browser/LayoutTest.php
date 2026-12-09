@@ -32,6 +32,7 @@ dataset('screens', [
     'heating' => ['/b/layout-house/heating', true],
     'water' => ['/b/layout-house/water', true],
     'parking lookup' => ['/b/layout-house/parking', true],
+    'parking guest report' => ['/b/layout-house/parking?tab=guest', true],
     'my permits' => ['/b/layout-house/parking/mine', true],
     'sighting' => ['/b/layout-house/parking/sighting', true],
     'privacy' => ['/me/privacy', true],

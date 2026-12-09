@@ -229,10 +229,13 @@ final class PermitQuickEntryPage extends Page
     }
 
     /**
-     * Paper permits usually run to the end of the year (a later date is one tap in the picker).
+     * Paper permits usually run to the end of the year; in the last two months of a year the new ones are for the
+     * next year (a different date is one tap in the picker).
      */
-    private static function defaultValidTo(): string
+    public static function defaultValidTo(?CarbonImmutable $today = null): string
     {
-        return CarbonImmutable::now('Europe/Riga')->endOfYear()->toDateString();
+        $today ??= CarbonImmutable::now('Europe/Riga');
+
+        return ($today->month >= 11 ? $today->addYear() : $today)->endOfYear()->toDateString();
     }
 }
