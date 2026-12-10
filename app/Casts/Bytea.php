@@ -47,9 +47,13 @@ final class Bytea implements CastsAttributes
 
         if (is_resource($value)) {
             // Read from offset 0: Eloquent calls the cast on every access and the raw attribute stays the same stream.
-            $value = (string) stream_get_contents($value, null, 0);
+            // pdo_pgsql streams the RAW bytes: return them as they are. Re-reading them as the "\x…" text form mangled the
+            // 1 in 65,536 random values (HMAC blind indexes, nonces) whose first two bytes happen to be "\x" (0.0.38).
+            return (string) stream_get_contents($value, null, 0);
         }
 
+        // Strings are the hex input / output TEXT form ("\x…", e.g. an attribute set through this cast before it was
+        // saved, or an element of a bytea[] literal).
         $value = (string) $value;
 
         if (str_starts_with($value, '\\x')) {

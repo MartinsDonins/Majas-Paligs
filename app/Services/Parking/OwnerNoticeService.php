@@ -107,7 +107,9 @@ final class OwnerNoticeService
 
         $bidxs = Vehicle::query()->active()->where('apartment_id', $apartment->id)->pluck('plate_bidx')
             ->merge(GuestPass::query()->where('apartment_id', $apartment->id)->where('ends_at', '>', $since)->pluck('plate_bidx'))
-            ->map(static fn ($b): string => (string) Bytea::decode($b))
+            // The Bytea cast already decoded the plucked values: decoding the raw bytes again misread a blind index that
+            // starts with the bytes "\x" (found by NeighbourToolsNavTest in a sequential run, 0.0.38).
+            ->map(static fn ($b): string => (string) $b)
             ->unique()->values();
 
         if ($bidxs->isEmpty()) {
