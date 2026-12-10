@@ -140,3 +140,14 @@
   kaimiņiem» (pārvaldnieks, avārijas tālrunis, BIS soļi); ievadīt 2027-01-01 ūdens skaitītāju lēmuma termiņu kalendārā.
 - 🆕 **Krievu valodas pārbaude:** lang/comms/ru.json (dzimtās valodas runātājs).
 
+
+## Kārta 5 — kaimiņu rīki stāvvietā (0.0.38: PARK-020…024)
+- 🆕 **Juridiskā pārbaude:** mājas privātuma paziņojuma stāvvietas sadaļā un DPIA-lite pievienot «Paziņot auto
+  īpašniekam» (ziņa dzīvokļa iedzīvotājiem, ziņotājs netiek atklāts), «Ziņot par pārkāpumu» (foto 90 dienas, rindas
+  12 mēneši) un digitālās viesu caurlaides (90 dienas pēc beigām). Blocks: switching on the three toggles in Pūces 51
+  (Mājas iestatījumi → Kaimiņu rīki stāvvietā; all OFF by default).
+- 🆕 **Signalizācijas ziņa uz telefonu** strādā tikai, ja: ieslēgts rīks «Paziņot auto īpašniekam», ieslēgts modulis
+  «Ziņas telefonā», Coolify ir VAPID atslēgas (skat. augstāk) un auto īpašnieks savā telefonā ieslēdzis ziņas un atzīmējis
+  «Mans auto». Klusajās stundās ziņa uz telefonu atnāk pēc to beigām (e-pasts un ziņa lietotnē — uzreiz). Ja signalizācijai
+  klusās stundas jāignorē, tas ir īpašnieka lēmums.
+- 🆕 **Krievu valodas pārbaude:** lang/neighbours/ru.json (dzimtās valodas runātājs).
