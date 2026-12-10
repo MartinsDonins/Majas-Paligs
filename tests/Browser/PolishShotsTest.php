@@ -152,6 +152,21 @@ it('fits the admin top bar, the drawer labels and the permit register on a phone
     expect($problems)->toBe([]);
 })->with('admin locales')->with('phone widths');
 
+it('shows the other staff lists as cards on a phone', function (string $slug): void {
+    $this->actingAs($this->admin);
+    steppedUp($this->admin, 'totp');
+
+    $page = phone("/admin/b/polish-house/{$slug}", warm: true);
+    $page->resize(390, 844);
+    $page->wait(0.4);
+    $page->screenshot(filename: "r5-admin-{$slug}-390");
+    $page->assertNoJavaScriptErrors();
+    expect((bool) $page->script("!!document.querySelector('.fi-ta-content-ctn, .fi-ta-empty-state')"))->toBeTrue("{$slug}: no table");
+    $overflow = (int) $page->script("(() => { const c = document.querySelector('.fi-ta-content-ctn'); return c ? c.scrollWidth - c.clientWidth : 0; })()");
+    expect($overflow)->toBeLessThanOrEqual(1, "{$slug} table scrolls sideways by {$overflow}px");
+    assertNoHorizontalScroll($page, "admin {$slug} @ 390px");
+})->with(['vehicles', 'sightings', 'parking-officer-tasks']);
+
 dataset('resident screens', [
     'home' => ['/b/polish-house', 'home'],
     'heating' => ['/b/polish-house/heating', 'heating'],
