@@ -352,5 +352,20 @@ their own stairwells in the manage panel (memberships, apartments, disputes, rou
 (public key material + a device label) and trusted devices (hash + label) are listed in the self-service export and
 deleted on erasure.
 
+## Dependencies (A06)
+CI gates every push with `composer audit` (all packages, dev included) and `npm audit --omit=dev`; a red audit
+means no image is built. No `config.audit.ignore` entry exists: an advisory is fixed by updating the package.
+- **2026-12-10 (0.0.37, FIX-008):** the 0.0.36 run failed only at `composer audit` (advisories published after the
+  lock was written). Updated within the existing constraints: laravel/framework 13.37 → 13.46, filament/* 5.10 →
+  5.12.5, livewire 4.4.7 → 4.4.12, laravel/mcp 1.1 → 1.4, symfony/* 8.1 → 8.2, guzzlehttp/guzzle 8.2 → 8.7,
+  web-auth/webauthn-lib 5.3.9 → 5.3.18 (+ spomky-labs/cbor-php, pki-framework), nesbot/carbon 3.15.2,
+  league/csv 9.31, phpunit 13.4.7 / pest 5.4 (dev). Filament 5.12 now asks the model policy before a resource's
+  `canEdit()` override, so the platform `BuildingResource` decides edit access in `getEditAuthorizationResponse()`
+  (platform_admin) instead of falling through to the house-panel `BuildingPolicy::update`.
+- npm: production dependencies have no advisories. `npm audit fix` (no `--force`) updated the build-only tools
+  (cross-spawn, fast-uri, serialize-javascript, terser, ws). Accepted: 4 moderate advisories in glob / minimatch
+  pulled in by `vite-plugin-pwa` → `workbox-build`. They run only at build time on our own files, never in the
+  browser or the server, and the only "fix" is a downgrade of vite-plugin-pwa. Re-check when vite-plugin-pwa updates.
+
 ## Reporting a vulnerability
 E-mail the platform admin (CoreDigify). Do not open public issues with exploit details.
