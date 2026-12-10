@@ -166,10 +166,10 @@ it('is off by default: 404 page, policy refuses, no link on the lookup page', fu
 
     expect($plain->settings->parkingFeatures)->toBe(['owner_notice' => false, 'problem_reports' => false, 'guest_passes' => false]);
     $this->actingAs($resident)->get('/b/plain-house/parking/notify')->assertNotFound();
-    $this->actingAs($resident)->get('/b/plain-house/parking')->assertOk()->assertDontSee(__('neighbours.notify.title'));
+    $this->actingAs($resident)->get('/b/plain-house/parking')->assertOk()->assertDontSee(__('neighbours.tools.notify'));
     expect(inBuilding($plain, fn () => $resident->can('notifyOwner', ParkingReport::class)))->toBeFalse();
 
-    $this->actingAs($this->reporter)->get('/b/notice-house/parking')->assertOk()->assertSee(__('neighbours.notify.title'));
+    $this->actingAs($this->reporter)->get('/b/notice-house/parking')->assertOk()->assertSee(__('neighbours.tools.notify'));
     $this->actingAs($this->reporter)->get('/b/notice-house/parking/notify')->assertOk();
 });
 

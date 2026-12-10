@@ -1,5 +1,12 @@
 {
     "neighbours.links_label": "Kaimiņu rīki",
+    "neighbours.tools.pass": "Viesa caurlaide",
+    "neighbours.tools.pass_hint": "Izsniedziet digitālu caurlaidi savam viesim",
+    "neighbours.tools.notify": "Paziņot īpašniekam",
+    "neighbours.tools.notify_hint": "Signalizācija skan, gaismas deg, aizšķērsota izbrauktuve",
+    "neighbours.tools.report": "Ziņot par pārkāpumu",
+    "neighbours.tools.report_hint": "Auto bez caurlaides, invalīdu vietā vai aizšķērso ceļu",
+    "neighbours.lookup.notify_owner": "Paziņot šī auto īpašniekam",
     "neighbours.mail.open": "Atvērt Mājas palīgu",
 
     "neighbours.notify.title": "Paziņot auto īpašniekam",

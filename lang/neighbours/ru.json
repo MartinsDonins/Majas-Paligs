@@ -1,5 +1,12 @@
 {
     "neighbours.links_label": "Инструменты для соседей",
+    "neighbours.tools.pass": "Гостевой пропуск",
+    "neighbours.tools.pass_hint": "Выдайте цифровой пропуск своему гостю",
+    "neighbours.tools.notify": "Сообщить владельцу",
+    "neighbours.tools.notify_hint": "Сработала сигнализация, горят фары, перекрыт выезд",
+    "neighbours.tools.report": "Сообщить о нарушении",
+    "neighbours.tools.report_hint": "Машина без пропуска, на месте для инвалидов или перекрывает проезд",
+    "neighbours.lookup.notify_owner": "Сообщить владельцу этой машины",
     "neighbours.mail.open": "Открыть Помощник дома",
 
     "neighbours.notify.title": "Сообщить владельцу машины",

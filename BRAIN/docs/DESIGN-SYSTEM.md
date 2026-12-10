@@ -122,6 +122,15 @@ Test with TalkBack on a low-end Android and VoiceOver, in sunlight and in a dark
   this order to **Stāvvieta → Ziņas → Siltums → Māja**; every switched-on module without a slot is a row in
   "Vairāk" → "Sadaļas" (`App\Support\ResidentNav`). Labels 13 px, capped at 16 px under 200 % system text
   (`.app-nav-label`), so all four read in full at 320–390 px in LV and RU (Browser/ResidentNavSmokeTest).
+  **Parking neighbour tools (0.0.38, PARK-024):** "Viesa caurlaide", "Paziņot īpašniekam", "Ziņot par pārkāpumu" are
+  NOT bar items and NOT extra tabs in the parking sub-navigation (that stays Atrodi caurlaidi · Manas caurlaides ·
+  Ziņot · Kampaņa). The "Stāvvieta" page hosts them as one card "Kaimiņu rīki" under the lookup
+  (`<x-parking.neighbour-tools>`, `App\Support\ParkingTools`): list rows with icon + label + a one-line hint, so the
+  digital guest pass is not mistaken for the lookup's "Viesa caurlaide" tab nor the problem report for "Ziņot". Home
+  shows the same card (plus the latest neighbour notice about the person's own car), Vairāk shows it with
+  "Atrodi caurlaidi" first. A registered lookup result offers "Paziņot šī auto īpašniekam". Only switched-on tools
+  appear, and only while resident parking is live; with every toggle off nothing changes (Browser/NeighbourToolsSmokeTest
+  at 320 / 390 px, LV / RU, senior at 200 %).
 - `wire:navigate` transitions; PWA manifest with `theme_color` per theme; offline banner "Nav savienojuma —
   mēģiniet vēlreiz, kad būsiet tiešsaistē" (no offline queue in the MVP, §7).
 - Footer (in "Vairāk" and desktop): version, privacy notice, "Aplikācija nav avārijas kanāls" + manager emergency phone.

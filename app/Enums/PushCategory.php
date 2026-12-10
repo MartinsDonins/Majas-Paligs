@@ -17,6 +17,8 @@ enum PushCategory: string
     case Parking = 'parking';
     case General = 'general';
     case Polls = 'polls';
+    /** "Kaimiņš ziņo par jūsu auto" (PARK-020 / PARK-024): a personal notice, never a house message (WebPushChannel). */
+    case MyCar = 'my_car';
 
     protected static function labelPrefix(): string
     {

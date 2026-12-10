@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Comms\Push\HousePush;
 use App\Services\Comms\Push\PushSubscriptionService;
 use App\Services\Comms\Push\VapidConfig;
+use App\Support\ParkingTools;
 use App\Tenancy\CurrentBuilding;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\ValidationException;
@@ -98,11 +99,16 @@ final class NotificationSettings extends Component
             return;
         }
 
-        // First time on: suggest the outage category (the reason most people want it), never everything.
+        // First time on: suggest the outage category (the reason most people want it), never everything — plus "Mans auto"
+        // where the house uses "Paziņot auto īpašniekam" (a notice about the person's OWN car, PARK-024).
         $prefs = NotificationPreference::query()->firstOrNew(['user_id' => $user->id]);
         if (! $prefs->exists || $prefs->categories === []) {
-            $prefs->forceFill(['categories' => [PushCategory::Outage->value]])->save();
-            $this->categories = [PushCategory::Outage->value];
+            $suggested = [PushCategory::Outage->value];
+            if (ParkingTools::enabled(CurrentBuilding::get(), 'owner_notice')) {
+                $suggested[] = PushCategory::MyCar->value;
+            }
+            $prefs->forceFill(['categories' => $suggested])->save();
+            $this->categories = $suggested;
         }
 
         $this->status = __('comms.push.on');
@@ -138,7 +144,9 @@ final class NotificationSettings extends Component
             'vapidKey' => VapidConfig::publicKey(),
             'devices' => PushSubscription::query()->where('user_id', $user->id)->orderByDesc('updated_at')->get(['id', 'device_label', 'created_at', 'last_success_at']),
             'hasEmail' => $user->email !== null,
-            'allCategories' => PushCategory::cases(),
+            // "Mans auto" only where the house uses owner notices (nothing else ever sends it).
+            'allCategories' => array_values(array_filter(PushCategory::cases(),
+                static fn (PushCategory $c): bool => $c !== PushCategory::MyCar || ParkingTools::enabled($building, 'owner_notice'))),
         ])->title(__('comms.settings_page.title'));
     }
 

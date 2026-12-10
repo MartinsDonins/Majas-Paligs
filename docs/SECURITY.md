@@ -417,6 +417,10 @@ membership). Changing a toggle or a limit (`settings.parking_limits`) needs buil
   one notice per car + reason per 30-minute cooldown (a repeat inside it is a "+1" and answers the same "sent"), at
   most N notices per car per day across reasons (`PARKING_OWNER_NOTICE_*`). Every notice is audited
   `parking_report.owner_notice` and lands in the report queue.
+  **Web Push (0.0.38, PARK-024):** `WebPushChannel` queues `SendUserPush` only when the house switched `push` on, the
+  server has VAPID keys, the recipient has a browser subscription and ticked "Mans auto" (`my_car`, opt-in; offered
+  only where owner notices are on); quiet hours delay it. The payload is the same title / body / path as the in-app
+  record (house, reason, time) — no plate, note, apartment or reporter, and it never goes to the reporter.
 - **"Ziņot par pārkāpumu"** (problem report): always the neutral "Paldies, ziņojums nodots" (`plate_lookups.result`
   NULL — no oracle); the same car on the same Riga day merges into one row (owner notices: per reason) with a "+1" per new reporter apartment
   (`parking_report_reporters`, UNIQUE per report + user). Limits per reporter / car / house per day, house photo caps;

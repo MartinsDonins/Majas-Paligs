@@ -29,8 +29,8 @@ it('notifies a car owner and reports a problem from the lookup page links', func
     $this->actingAs($this->resident);
     $page = phone('/b/r5-park/parking', enforceCsp: true);
     recordCspViolations($page);
-    $page->waitForText(__('neighbours.notify.title'));
-    $page->assertSee(__('neighbours.report.title'))->assertSee(__('neighbours.pass.title'));
+    $page->waitForText(__('neighbours.tools.notify'));
+    $page->assertSee(__('neighbours.tools.report'))->assertSee(__('neighbours.tools.pass'));
 
     $page->click('[data-testid="neighbour-links"] a[href$="/parking/notify"]')->waitForText(__('neighbours.notify.reason'));
     $page->click('[data-reason="lights"]');
@@ -77,3 +77,30 @@ it('issues a guest pass that the lookup then answers with its end time', functio
     expect(r5SnapshotsContain($page, 'GH4321'))->toBeFalse()
         ->and(cspViolations($page))->toBe([]);
 });
+
+it('hosts the tools on the parking tab, Home and Vairāk without crowding a narrow phone', function (string $locale, int $width, int $scale, string $density = 'normal'): void {
+    $this->resident->forceFill(['locale' => $locale, 'text_size' => $density])->save();
+    $this->actingAs($this->resident->refresh());
+
+    foreach (['/b/r5-park/parking' => 'parking', '/b/r5-park' => 'home', '/b/r5-park/me' => 'more'] as $path => $context) {
+        $page = phone($path, warm: true);
+        $page->resize($width, 720);
+        if ($scale !== 100) {
+            scaleRootText($page, $scale);
+        }
+        $page->wait(0.3);
+
+        expect($page->script('document.querySelector("[data-testid=neighbour-links]")?.dataset.context'))->toBe($context)
+            ->and($page->script('[...document.querySelectorAll("[data-testid=neighbour-links] a[data-testid^=tool-]")].map(a => new URL(a.href).pathname)'))
+            ->toBe([...($context === 'more' ? ['/b/r5-park/parking'] : []), '/b/r5-park/parking/guest-passes', '/b/r5-park/parking/notify', '/b/r5-park/parking/report'])
+            ->and($page->script('[...document.querySelectorAll("[data-testid=neighbour-links] a[data-testid^=tool-]")].filter(a => a.scrollWidth > a.clientWidth + 1).length'))->toBe(0)
+            ->and($page->script('document.querySelectorAll("nav.fixed li").length'))->toBeLessThanOrEqual(4);
+        assertNoHorizontalScroll($page, "tools {$context} {$locale} {$width} {$scale}");
+        $page->assertNoJavaScriptErrors();
+    }
+})->with([
+    'lv 320' => ['lv', 320, 100],
+    'ru 320 senior at 200 %' => ['ru', 320, 200, 'large'],
+    'lv 390 at 200 %' => ['lv', 390, 200],
+    'ru 390' => ['ru', 390, 100],
+]);

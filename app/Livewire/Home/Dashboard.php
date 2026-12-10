@@ -11,12 +11,16 @@ use App\Http\Middleware\EnsureModule;
 use App\Models\Apartment;
 use App\Models\ApartmentMembership;
 use App\Models\User;
+use App\Models\Vehicle;
 use App\Services\Buildings\BuildingGrid;
 use App\Services\Heating\HeatingGridQuery;
 use App\Services\Opening\OpeningChecklist;
+use App\Services\Parking\OwnerNoticeService;
+use App\Support\ParkingTools;
 use App\Tenancy\CurrentBuilding;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -83,6 +87,11 @@ final class Dashboard extends Component
             'outages' => $building->settings->moduleEnabled('outages'),
             // Parking tiles only with modules.parking ON and gate L2 (MVP-SPEC C.0, A.7).
             'parking' => ParkingGate::residentEnabled($building),
+            // Round 5 (PARK-024): neighbours' notices about MY apartment's cars in the last day — reason + time only, the
+            // same rule as "Manas caurlaides" (approved member who may see the apartment's own cars).
+            'parkingNotices' => $apartment !== null && $membership?->isApproved() && ParkingTools::enabled($building, 'owner_notice')
+                && Gate::allows('viewOwn', [Vehicle::class, $apartment])
+                ? app(OwnerNoticeService::class)->recentFor($apartment) : [],
             'daysToDeadline' => max(0, (int) now('Europe/Riga')->startOfDay()->diffInDays($deadline, false)),
             'largeText' => $user->text_size->value === 'large',
         ])->title(__('nav.home'));

@@ -51,6 +51,12 @@
                     <button type="button" wire:click="again" class="btn btn-primary btn-block btn-lg">
                         <x-lucide-search class="size-5" aria-hidden="true" /> {{ __('parking.lookup.again') }}
                     </button>
+                    @if (($registered || $guestUntil) && isset($features['owner_notice']))
+                        {{-- Alarm / lights / blocked exit: the car belongs here, so its owner can be told (PARK-020). --}}
+                        <a href="{{ route('building.parking.notify', $building) }}" class="btn btn-block btn-lg" wire:navigate data-testid="result-notify-owner">
+                            <x-lucide-bell-ring class="size-5" aria-hidden="true" /> {{ __('neighbours.lookup.notify_owner') }}
+                        </a>
+                    @endif
                     @unless ($registered || $guestUntil)
                         <a href="{{ route('building.parking.sighting', $building) }}" class="btn btn-block btn-lg" wire:navigate>
                             <x-lucide-flag class="size-5" aria-hidden="true" /> {{ __('parking.lookup.report') }}
@@ -140,27 +146,6 @@
                     </p>
                 </section>
 
-                @if ($features !== [])
-                    {{-- Round 5 house toggles: own pages linked from here (the four-tab bar stays as it is). --}}
-                    <nav class="grid gap-2 sm:grid-cols-3" aria-label="{{ __('neighbours.links_label') }}" data-testid="neighbour-links">
-                        @isset ($features['owner_notice'])
-                            <a href="{{ route('building.parking.notify', $building) }}" class="btn btn-block" wire:navigate>
-                                <x-lucide-bell-ring class="size-5" aria-hidden="true" /> {{ __('neighbours.notify.title') }}
-                            </a>
-                        @endisset
-                        @isset ($features['problem_reports'])
-                            <a href="{{ route('building.parking.report', $building) }}" class="btn btn-block" wire:navigate>
-                                <x-lucide-triangle-alert class="size-5" aria-hidden="true" /> {{ __('neighbours.report.title') }}
-                            </a>
-                        @endisset
-                        @isset ($features['guest_passes'])
-                            <a href="{{ route('building.parking.guest-passes', $building) }}" class="btn btn-block" wire:navigate>
-                                <x-lucide-ticket class="size-5" aria-hidden="true" /> {{ __('neighbours.pass.title') }}
-                            </a>
-                        @endisset
-                    </nav>
-                @endif
-
                 <div class="banner text-sm" role="note">
                     <x-lucide-list-checks class="size-5 shrink-0 text-(--color-accent)" aria-hidden="true" />
                     <p class="tnum">{{ __('parking.lookup.completeness', ['percent' => $completeness['percent']]) }}
@@ -169,6 +154,10 @@
             @endif
         </div>
     @endif
+
+    {{-- Round 5 (PARK-024): the "Stāvvieta" tab hosts the neighbour tools — "Viesa caurlaide", "Paziņot īpašniekam",
+         "Ziņot par pārkāpumu" — under the lookup, in every state of the page (nothing while all toggles are off). --}}
+    <x-parking.neighbour-tools :building="$building" context="parking" />
 
     <livewire:parking.privacy-box context="lookup" />
 </div>

@@ -75,6 +75,10 @@
         @endforeach
     </section>
 
+    {{-- Round 5 (PARK-024): the neighbour parking tools + recent notices about my cars (nothing while the toggles are off;
+         the parking tiles above stay "Pārbaudīt auto" + "Manas caurlaides"). --}}
+    <x-parking.neighbour-tools :building="$building" :notices="$parkingNotices" context="home" />
+
     {{-- Round 5: requests to the manager, stairwell log, water losses (renders nothing while all three are off). --}}
     <x-house.home-card :building="$building" />
 

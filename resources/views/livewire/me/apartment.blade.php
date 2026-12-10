@@ -40,6 +40,9 @@
         </section>
     @endif
 
+    {{-- Round 5 (PARK-024): the parking tools in one card ("Atrodi caurlaidi" first); nothing while the toggles are off. --}}
+    <x-parking.neighbour-tools :building="$building" :with-lookup="true" context="more" />
+
     @if ($isHelper || $canManage)
         <section class="card stack" aria-labelledby="tools-me-h">
             <h2 id="tools-me-h" class="text-lg">{{ __('home.tools.title') }}</h2>

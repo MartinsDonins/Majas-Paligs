@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 use App\Services\Notify\MailAndDatabaseChannel;
+use App\Services\Notify\WebPushChannel;
 
 /*
  * Mājas Palīgs domain configuration. Secrets come from the environment only (.env / Coolify).
@@ -200,13 +201,14 @@ return [
     ],
 
     /*
-     * Round 5 — resident notifications (PARK-020). ResidentNotifier sends one ResidentMessage (title, body, path, tag —
-     * no personal data) through every channel listed here. A Web Push channel plugs in by implementing
-     * App\Services\Notify\NotifierChannel and adding its class name.
+     * Round 5 — resident notifications (PARK-020 / PARK-024). ResidentNotifier sends one ResidentMessage (title, body,
+     * path, tag — no personal data) through every channel listed here (App\Services\Notify\NotifierChannel). Web Push
+     * only reaches people who switched it on for the house and ticked the message's category ("Mans auto").
      */
     'notify' => [
         'channels' => [
             MailAndDatabaseChannel::class,
+            WebPushChannel::class,
         ],
     ],
 

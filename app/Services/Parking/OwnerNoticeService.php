@@ -8,6 +8,7 @@ use App\Audit\AuditLogger;
 use App\Casts\Bytea;
 use App\Enums\LookupReason;
 use App\Enums\ParkingReportCategory;
+use App\Enums\PushCategory;
 use App\Models\Apartment;
 use App\Models\ApartmentMembership;
 use App\Models\GuestPass;
@@ -198,6 +199,7 @@ final class OwnerNoticeService
             path: route('building.parking.mine', $building, absolute: false),
             tag: 'parking-notice',
             line: __('neighbours.notice.privacy', [], $locale),
+            pushCategory: PushCategory::MyCar,
         );
     }
 
