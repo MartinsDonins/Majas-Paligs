@@ -57,10 +57,11 @@ it('offers a passkey after an admin e-mail login, then signs in and opens the ho
     // page signs in and leaves /login before the button can be seen (that race made this test flaky); otherwise
     // the button does it.
     waitUntil($page, "location.pathname !== '/login' || (!!document.querySelector('[data-testid=\"passkey-button\"]') && document.querySelector('[data-testid=\"passkey-button\"]').offsetParent !== null)", 15);
-    // Give a running autofill login time to finish before tapping: the button starts a NEW ceremony whose challenge
-    // replaces the autofill one in the session, so an autofill answer that lands just after the tap fails, and its
-    // failed check uses up the button's challenge too (seen as an intermittent "neizdevās pārbaudīt" in R5). A real
-    // phone waits for the person to pick the passkey; only the virtual authenticator answers both at once.
+    // Give a running autofill login time to finish before tapping. Traced in R5 (server log of options / asserts):
+    // autofill options A, then the tap's options B replace A in the session ~120 ms later, then the virtual
+    // authenticator's autofill answer signed with A arrives, is checked against B (fails) and uses B up, so the
+    // tap's answer finds no pending challenge — "neizdevās pārbaudīt". A real phone waits for the person to pick the
+    // passkey (and the tap aborts that ceremony); only the virtual authenticator answers both at once.
     try {
         waitUntil($page, "location.pathname !== '/login'", 4);
     } catch (RuntimeException) {

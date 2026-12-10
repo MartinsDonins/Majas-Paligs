@@ -173,6 +173,27 @@ it('renders the resident screens cleanly at phone and desktop widths', function 
     $page->screenshot(filename: "r5-{$name}-{$width}");
     $page->assertNoJavaScriptErrors();
     assertNoHorizontalScroll($page, "{$path} @ {$width}px");
+
+    if ($name === 'heating') {
+        // The space under "Apzīmējumi" in a full-page shot is the in-flow slot of the sticky "Ziņot" button: scrolled
+        // to the end of the page the button sits exactly there, between the legend and the next card (no dead gap).
+        $page->script('window.scrollTo(0, document.documentElement.scrollHeight)');
+        $page->wait(0.3);
+        $page->screenshot(filename: "r5-{$name}-{$width}-end", fullPage: false);
+        $slot = $page->script(<<<'JS'
+            (() => {
+                const legend = [...document.querySelectorAll('main details.card')].find(d => d.querySelector('.lucide-info, svg'));
+                const cta = document.querySelector('.sticky-action');
+                if (!legend || !cta) return null;
+                const l = legend.getBoundingClientRect(), c = cta.getBoundingClientRect();
+                const next = cta.closest('[x-data]')?.nextElementSibling ?? cta.parentElement.nextElementSibling;
+                return { gapAbove: Math.round(c.top - l.bottom), gapBelow: next ? Math.round(next.getBoundingClientRect().top - c.bottom) : 0 };
+            })()
+            JS);
+        expect($slot)->not->toBeNull('legend or sticky report button not found')
+            ->and($slot['gapAbove'])->toBeLessThanOrEqual(40, "heating @ {$width}px: {$slot['gapAbove']} px empty above the report button")
+            ->and($slot['gapBelow'])->toBeLessThanOrEqual(40, "heating @ {$width}px: {$slot['gapBelow']} px empty below the report button");
+    }
 })->with('resident screens')->with('review widths');
 
 it('keeps the resident top bar on one row for an administrator on a phone', function (string $locale, int $width, int $height): void {
