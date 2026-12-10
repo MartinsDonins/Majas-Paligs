@@ -357,7 +357,7 @@ membership). Changing a toggle or a limit (`settings.parking_limits`) needs buil
   most N notices per car per day across reasons (`PARKING_OWNER_NOTICE_*`). Every notice is audited
   `parking_report.owner_notice` and lands in the report queue.
 - **"Ziņot par pārkāpumu"** (problem report): always the neutral "Paldies, ziņojums nodots" (`plate_lookups.result`
-  NULL — no oracle); the same car + category + Riga day merges into one row with a "+1" per new reporter apartment
+  NULL — no oracle); the same car on the same Riga day merges into one row (owner notices: per reason) with a "+1" per new reporter apartment
   (`parking_report_reporters`, UNIQUE per report + user). Limits per reporter / car / house per day, house photo caps;
   the photo is re-encoded (EXIF/GPS stripped, ≤ 1600 px, private disk) and served only via a 5-minute signed URL +
   step-up to parking_officer / building_admin (`parking_report.photo_view` audited). Reporter identities: visible only

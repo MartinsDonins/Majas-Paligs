@@ -6,6 +6,7 @@ use App\Auth\StepUpService;
 use App\Casts\Bytea;
 use App\Enums\LookupReason;
 use App\Enums\MembershipRole;
+use App\Enums\ParkingReportCategory;
 use App\Enums\RevealReason;
 use App\Gdpr\AccountEraser;
 use App\Gdpr\GdprExporter;
@@ -13,11 +14,14 @@ use App\Livewire\Parking\GuestPasses;
 use App\Livewire\Parking\Lookup;
 use App\Models\AuditEntry;
 use App\Models\GuestPass;
+use App\Models\ParkingReport;
 use App\Models\PlateLookup;
 use App\Models\Vehicle;
 use App\Services\Parking\GuestPassService;
 use App\Services\Parking\GuestPermitAnalytics;
+use App\Services\Parking\ParkingReportService;
 use App\Services\Parking\PlateLookupService;
+use App\Services\Parking\ProblemReportService;
 use App\Services\Parking\RevealService;
 use Livewire\Livewire;
 
@@ -161,9 +165,11 @@ it('lists passes for staff as refs and reveals a plate only with step-up, reason
     expect($audit->subject_user_ids)->toBe([(int) $this->host->id]);
 });
 
-it('survives a re-key of the house plates', function (): void {
+it('survives a re-key of the house plates (guest passes and the report queue)', function (): void {
     $pass = issuePass($this, 'GH4321')['pass'];
     $before = (string) Bytea::decode($pass->plate_bidx);
+    inBuilding($this->b, fn () => app(ProblemReportService::class)->submit($this->neighbour, apartment($this->b, 1), 'XY9876', ParkingReportCategory::NoPermit));
+    $reportBefore = (string) Bytea::decode(inBuilding($this->b, fn () => ParkingReport::query()->value('plate_bidx')));
 
     $this->artisan('plates:rekey', ['building' => 'pass-house'])->assertSuccessful();
 
@@ -172,6 +178,11 @@ it('survives a re-key of the house plates', function (): void {
         ->and((string) Bytea::decode($after->plate_bidx))->not->toBe($before)
         ->and(inBuilding($this->b, fn () => app(GuestPassService::class)->plateOf($after)))->toBe('GH4321')
         ->and(inBuilding($this->b->refresh(), fn () => app(PlateLookupService::class)->lookup($this->neighbour, 'GH4321', LookupReason::UnknownCar)->guestUntil))->not->toBeNull();
+
+    $report = inBuilding($this->b, fn () => ParkingReport::query()->sole());
+    expect($report->plate_key_version)->toBe(2)
+        ->and((string) Bytea::decode($report->plate_bidx))->not->toBe($reportBefore)
+        ->and(inBuilding($this->b, fn () => app(ParkingReportService::class)->plateOf($report)))->toBe('XY9876');
 });
 
 it('exports the issuer\'s passes and erases them with the account', function (): void {

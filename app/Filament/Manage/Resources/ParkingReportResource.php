@@ -25,6 +25,7 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\HtmlString;
 
 /**
  * "Ziņojumi" — the round 5 report queue (PARK-020 / PARK-021): problem reports and owner notices, one row per car,
@@ -117,8 +118,9 @@ final class ParkingReportResource extends Resource
                     ->icon(Heroicon::OutlinedChatBubbleBottomCenterText)
                     ->color('gray')
                     ->visible(fn (ParkingReport $record): bool => $record->note !== null && Gate::allows('view', $record))
+                    ->modalHeading(__('neighbours.admin.report.note'))
                     ->modalSubmitAction(false)
-                    ->modalDescription(fn (ParkingReport $record): string => (string) $record->note),
+                    ->modalContent(fn (ParkingReport $record): HtmlString => new HtmlString('<p class="text-sm whitespace-pre-line" data-testid="report-note">'.e((string) $record->note).'</p>')),
                 Action::make('reporters')
                     ->label(__('neighbours.admin.report.reporters'))
                     ->icon(Heroicon::OutlinedUsers)

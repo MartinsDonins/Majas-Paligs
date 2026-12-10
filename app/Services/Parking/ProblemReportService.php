@@ -22,7 +22,7 @@ use Carbon\CarbonImmutable;
  * invalīdu vieta / signalizācija / cits), an optional short place text and an optional photo (re-encoded in the browser
  * AND here, EXIF / GPS stripped, SightingPhotoProcessor). The answer is ALWAYS the same neutral "Paldies, ziņojums nodots"
  * — never whether the car is registered — so a report is not a lookup; it still consumes one unit of the shared quota
- * (reason problem_report, result NULL). The same car + category the same day merges into one queue row ("+1").
+ * (reason problem_report, result NULL). The same car the same day merges into one queue row ("+1").
  *
  * Limits (config majas.parking.reports): 10 per reporter per day, 3 per reporter per car per day, 150 per house per day;
  * photos 50 per house per day and 500 MB stored — over those the report is kept without its photo. The house's officer

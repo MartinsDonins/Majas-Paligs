@@ -61,16 +61,22 @@ it('answers the same neutral "submitted" for registered and unknown cars and log
         ->and(collect($rows[0]->getAttributes())->filter(fn ($v): bool => is_string($v) && str_contains($v, 'AB1234'))->all())->toBe([]);
 });
 
-it('merges the same car + category + day into one row with "+1" per new reporter', function (): void {
+it('merges the same car on the same day into one row with "+1" per new reporter, whatever the category', function (): void {
     $other = parkingResident($this->b, 2);
 
     problemReport($this, 'XY9876');
     problemReport($this, 'xy 9876');                                 // same reporter again: no extra "+1"
     problemReport($this, 'XY9876', who: $other, apt: 2);
-    problemReport($this, 'XY9876', ParkingReportCategory::DisabledSpot);
+    $third = parkingResident($this->b, 3);
+    problemReport($this, 'XY9876', ParkingReportCategory::DisabledSpot, who: $third, apt: 3);
 
     $rows = inBuilding($this->b, fn () => ParkingReport::query()->orderBy('created_at')->get());
-    expect($rows)->toHaveCount(2)->and($rows[0]->reports_count)->toBe(2)->and($rows[1]->reports_count)->toBe(1);
+    expect($rows)->toHaveCount(1)->and($rows[0]->reports_count)->toBe(3)->and($rows[0]->category)->toBe(ParkingReportCategory::NoPermit);
+
+    // Another day is a new row.
+    $this->travel(1)->days();
+    problemReport($this, 'XY9876', who: $other, apt: 2);
+    expect(inBuilding($this->b, fn () => ParkingReport::query()->count()))->toBe(2);
 });
 
 it('limits reports per reporter per day', function (): void {

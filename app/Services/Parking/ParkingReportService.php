@@ -38,7 +38,7 @@ final class ParkingReportService
     public function __construct(private readonly PlateVault $vault) {}
 
     /**
-     * Find-or-create today's row for this car + category and add the person's "+1" — serialised per car.
+     * Find-or-create today's row for this car (owner notice: + reason) and add the person's "+1" — serialised per car.
      *
      * @return array{report: ParkingReport, created: bool, counted: bool}
      */
@@ -59,10 +59,18 @@ final class ParkingReportService
         return DB::transaction(function () use ($reporter, $apartment, $plate, $bidx, $category, $via, $registered, $place, $note, $building, $today): array {
             DB::select('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', ['parking-report:'.$building->id.':'.bin2hex($bidx)]);
 
+            // Owner notices keep one row per reason (the cooldown is per car + reason). A problem report joins the
+            // car's report of the day whatever its category (PARK-021: "the same plate the same day merges"),
+            // preferring the same category; the first category stays on the row.
+            $categories = $via === 'report'
+                ? array_map(static fn (ParkingReportCategory $c): string => $c->value, ParkingReportCategory::problem())
+                : [$category->value];
             $report = ParkingReport::query()
                 ->where('plate_bidx', Bytea::literal($bidx))
-                ->where('category', $category->value)
+                ->whereIn('category', $categories)
                 ->where('report_day', $today)
+                ->orderByRaw('(category = ?) DESC', [$category->value])
+                ->orderBy('created_at')
                 ->lockForUpdate()
                 ->first();
 

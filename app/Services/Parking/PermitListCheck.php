@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Parking;
 
+use App\Enums\PermitStatus;
 use App\Enums\PermitType;
 use App\Models\Apartment;
 use App\Models\Permit;
@@ -44,7 +45,17 @@ final class PermitListCheck
                 'apartment' => $apt($g->first()->apartment_id),
             ])->values()->all();
 
+        // Expired but still bound: an "active" permit past its end date (parking:maintain has not run yet), or an
+        // EXPIRED permit whose car is still an active car of the house with no current permit — the officer either
+        // renews the permit or removes the car.
+        $boundNow = $active->pluck('vehicle_id')->filter()->flip();
+        $expiredStatus = Permit::query()->where('status', PermitStatus::Expired->value)->whereNotNull('vehicle_id')
+            ->whereIn('vehicle_id', Vehicle::query()->active()->select('id'))
+            ->orderBy('number')->get(['id', 'apartment_id', 'number', 'type', 'vehicle_id', 'valid_to'])
+            ->reject(static fn (Permit $p): bool => $boundNow->has($p->vehicle_id))
+            ->unique('vehicle_id');
         $expiredBound = $active->filter(static fn (Permit $p): bool => $p->vehicle_id !== null && $p->valid_to !== null && $p->valid_to->toDateString() < $today)
+            ->concat($expiredStatus)
             ->map(static fn (Permit $p): array => ['number' => (string) $p->number, 'apartment' => $apt($p->apartment_id), 'valid_to' => $p->valid_to?->format('d.m.Y') ?? ''])
             ->values()->all();
 

@@ -27,7 +27,7 @@ beforeEach(function (): void {
     $this->officer = parkingOfficer($this->b, 'officer@example.test');
 });
 
-function rawPermit(Permit|array $attrs): Permit
+function rawPermit(array $attrs): Permit
 {
     return Permit::query()->create($attrs + ['status' => 'active', 'valid_from' => now()->subMonth()->toDateString()]);
 }
@@ -45,6 +45,12 @@ it('finds the four kinds of problems and shows no plates', function (): void {
         rawPermit(['apartment_id' => apartment($this->b, 4)->id, 'number' => 'P-004', 'type' => PermitType::Main, 'vehicle_id' => $expired->id,
             'valid_from' => now()->subYear()->toDateString(), 'valid_to' => CarbonImmutable::now('Europe/Riga')->subDays(3)->toDateString()]);
         Vehicle::query()->whereKey($gone->id)->update(['status' => VehicleStatus::Pending->value]);
+        // An EXPIRED permit whose car is still active with no current permit; and one whose car has a new permit.
+        $lapsed = activeVehicle($this->b, 3, 'FF6666', $this->officer);
+        rawPermit(['apartment_id' => apartment($this->b, 3)->id, 'number' => 'P-OLD3', 'type' => PermitType::Main, 'vehicle_id' => $lapsed->id,
+            'status' => 'expired', 'valid_from' => now()->subYear()->toDateString(), 'valid_to' => now()->subMonth()->toDateString()]);
+        rawPermit(['apartment_id' => apartment($this->b, 1)->id, 'number' => 'P-OLD1', 'type' => PermitType::Main, 'vehicle_id' => Vehicle::query()->where('apartment_id', apartment($this->b, 1)->id)->value('id'),
+            'status' => 'expired', 'valid_from' => now()->subYear()->toDateString(), 'valid_to' => now()->subMonth()->toDateString()]);
     });
 
     $lists = inBuilding($this->b, fn () => app(PermitListCheck::class)->run());
@@ -52,7 +58,7 @@ it('finds the four kinds of problems and shows no plates', function (): void {
     expect(array_column($lists['without_car'], 'number'))->toBe(['P-003'])
         ->and($lists['shared_car'])->toHaveCount(1)
         ->and($lists['shared_car'][0]['permits'])->toEqualCanonicalizing(['P-002', 'V-002'])
-        ->and(array_column($lists['expired_bound'], 'number'))->toBe(['P-004'])
+        ->and(array_column($lists['expired_bound'], 'number'))->toBe(['P-004', 'P-OLD3'])
         ->and($lists['over_count'])->toBe([['apartment' => '2', 'count' => 2, 'allowed' => 1]]);
 
     $this->actingAs($this->officer);
