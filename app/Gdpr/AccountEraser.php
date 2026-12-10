@@ -24,6 +24,7 @@ use App\Models\TrustedDevice;
 use App\Models\User;
 use App\Notifications\RosterContactsErased;
 use App\Services\House\HousePhotoStore;
+use App\Services\Parking\ParkingReportService;
 use App\Services\Parking\VehicleRemovalService;
 use App\Services\Roster\ContactVault;
 use App\Tenancy\CurrentBuilding;
@@ -78,6 +79,11 @@ final class AccountEraser
                 // Round 5: my private notes and photos on requests / stairwell-log entries go; the structured rows stay
                 // as house history (category, stairwell, counts), pointing at the tombstone like heating reports.
                 self::eraseHouseNotes((int) $building->id, $userId);
+
+                // Round 5: the person's "+1"s in the parking report queue, photos they took, the reporter link of rows
+                // they opened (the row itself stays as house data about the car, without who reported it) and the
+                // digital guest passes they issued (their guests' plates). Query builder: never blocked by the gate.
+                self::eraseParkingReports($userId, (int) $building->id);
             });
         });
 
@@ -123,6 +129,20 @@ final class AccountEraser
 
             $user->delete(); // soft delete → deleted_at; hard delete later by prune:users after the last audit reference
         });
+    }
+
+    private static function eraseParkingReports(int $userId, int $buildingId): void
+    {
+        $disk = ParkingReportService::disk();
+        foreach (DB::table('parking_reports')->where('building_id', $buildingId)->where('photo_user_id', $userId)->whereNotNull('photo_path')->pluck('photo_path') as $path) {
+            $disk->delete((string) $path);
+        }
+        DB::table('parking_reports')->where('building_id', $buildingId)->where('photo_user_id', $userId)
+            ->update(['photo_path' => null, 'photo_bytes' => null, 'photo_user_id' => null, 'photo_deleted_at' => now()]);
+        DB::table('parking_reports')->where('building_id', $buildingId)->where('reporter_user_id', $userId)
+            ->update(['reporter_user_id' => null, 'note' => null, 'place' => null]);
+        DB::table('parking_report_reporters')->where('building_id', $buildingId)->where('user_id', $userId)->delete();
+        DB::table('guest_passes')->where('building_id', $buildingId)->where('issued_by', $userId)->delete();
     }
 
     /**

@@ -11,6 +11,8 @@ use App\Enums\RevealReason;
 use App\Models\Apartment;
 use App\Models\ApartmentMembership;
 use App\Models\AuditEntry;
+use App\Models\GuestPass;
+use App\Models\ParkingReport;
 use App\Models\PermitPlateObservation;
 use App\Models\User;
 use App\Models\Vehicle;
@@ -28,7 +30,7 @@ final class RevealService
 {
     public const DAILY_CAP = 10;
 
-    public const ACTIONS = ['vehicle.reveal', 'vehicle.reveal_search', 'observation.reveal'];
+    public const ACTIONS = ['vehicle.reveal', 'vehicle.reveal_search', 'observation.reveal', 'guest_pass.reveal', 'parking_report.reveal'];
 
     public function __construct(
         private readonly VehicleRegistry $registry,
@@ -100,18 +102,61 @@ final class RevealService
     {
         $text = $this->checkReason($officer, $reason, $text);
 
-        $observation = PermitPlateObservation::query()->where('plate_bidx', Bytea::literal($bidx))->latest('created_at')->first()
-            ?? throw new ParkingActionFailed('not_found');
+        // Round 5: a car known only from digital guest passes (no paper-permit observation) is revealed from its pass.
+        $observation = PermitPlateObservation::query()->where('plate_bidx', Bytea::literal($bidx))->latest('created_at')->first();
+        $pass = $observation === null ? GuestPass::query()->where('plate_bidx', Bytea::literal($bidx))->latest('created_at')->first() : null;
+        if ($observation === null && $pass === null) {
+            throw new ParkingActionFailed('not_found');
+        }
+
         $vehicle = Vehicle::query()->active()->withBidx($bidx)->first();
         $subjects = $vehicle !== null ? $this->subjects((int) $vehicle->apartment_id) : [];
 
-        AuditLogger::record('observation.reveal', $observation, $subjects, reasonCode: $reason->value, reasonText: $text, data: ['registered' => $vehicle !== null], actorRole: $this->role($officer));
+        AuditLogger::record('observation.reveal', $observation ?? $pass, $subjects, reasonCode: $reason->value, reasonText: $text, data: ['registered' => $vehicle !== null], actorRole: $this->role($officer));
         $this->notify($subjects, $reason);
 
         return [
-            'plate' => app(PermitObservationService::class)->plateOf($observation),
+            'plate' => $observation !== null ? app(PermitObservationService::class)->plateOf($observation) : app(GuestPassService::class)->plateOf($pass),
             'registered' => $vehicle !== null,
         ];
+    }
+
+    /**
+     * Round 5 (PARK-022) officer list of digital guest passes → "Rādīt numuru": the pass's plate. Same rules as every
+     * reveal (reason, shared cap, audit `guest_pass.reveal`); the issuing apartment's members are the data subjects.
+     *
+     * @throws ParkingActionFailed reason_text | cap
+     */
+    public function revealGuestPass(User $officer, GuestPass $pass, RevealReason $reason, ?string $text = null): string
+    {
+        $text = $this->checkReason($officer, $reason, $text);
+        $subjects = $this->subjects((int) $pass->apartment_id);
+
+        AuditLogger::record('guest_pass.reveal', $pass, $subjects, reasonCode: $reason->value, reasonText: $text, actorRole: $this->role($officer));
+        $this->notify($subjects, $reason);
+
+        return app(GuestPassService::class)->plateOf($pass);
+    }
+
+    /**
+     * Round 5 (PARK-020 / PARK-021) report queue → "Rādīt numuru": the reported plate. Same rules as every reveal
+     * (reason, shared cap, audit `parking_report.reveal`); when it is an active registered car of the house, that
+     * apartment's members are the data subjects. Never the reporters (they are a separate audited action).
+     *
+     * @return array{plate: string, registered: bool}
+     *
+     * @throws ParkingActionFailed reason_text | cap
+     */
+    public function revealReport(User $officer, ParkingReport $report, RevealReason $reason, ?string $text = null): array
+    {
+        $text = $this->checkReason($officer, $reason, $text);
+        $vehicle = Vehicle::query()->active()->withBidx((string) $report->plate_bidx)->first();
+        $subjects = $vehicle !== null ? $this->subjects((int) $vehicle->apartment_id) : [];
+
+        AuditLogger::record('parking_report.reveal', $report, $subjects, reasonCode: $reason->value, reasonText: $text, data: ['registered' => $vehicle !== null], actorRole: $this->role($officer));
+        $this->notify($subjects, $reason);
+
+        return ['plate' => app(ParkingReportService::class)->plateOf($report), 'registered' => $vehicle !== null];
     }
 
     public function usedToday(User $officer): int

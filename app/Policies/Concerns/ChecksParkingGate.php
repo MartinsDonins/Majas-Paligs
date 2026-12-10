@@ -8,6 +8,7 @@ use App\Enums\MembershipRole;
 use App\Gdpr\ParkingGate;
 use App\Models\ApartmentMembership;
 use App\Models\User;
+use App\Tenancy\CurrentBuilding;
 
 /**
  * Parking policy helpers (MVP-SPEC C.0 / C.4): every parking policy denies in before() below the level its abilities
@@ -30,6 +31,14 @@ trait ChecksParkingGate
     protected function residentParking(): bool
     {
         return ParkingGate::current()?->residentEnabled() ?? false;
+    }
+
+    /**
+     * A round 5 resident feature (owner_notice / problem_reports / guest_passes) is live: resident parking + its toggle.
+     */
+    protected function residentFeature(string $feature): bool
+    {
+        return $this->residentParking() && (CurrentBuilding::find()?->settings->parkingFeature($feature) ?? false);
     }
 
     /**

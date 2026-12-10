@@ -19,6 +19,10 @@ use Illuminate\Support\Facades\DB;
  *   flag "bieži ar viesa caurlaidi" (days in 30 ≥ config majas.parking.guest_frequent.min_days_30). Sorted by days.
  * - byPermit(): per guest permit — distinct cars (as refs) and days in the window.
  *
+ * Round 5 (PARK-022): digital guest passes count too — every Riga day a pass covered is a "seen with a guest permission"
+ * day with the source label `pass` (`pass_days`), next to the paper permit observations (`import` / `officer` /
+ * `resident`). Passes have no permit, so they never appear in byPermit().
+ *
  * Rows carry a REF derived from a hash of (building, blind index) — stable per house, says nothing about the plate.
  * The plate itself is only ever shown through RevealService::revealObservedPlate (reason, cap 10/day, audit, notice).
  * Callers authorise (Gate parking-analytics = parking_officer / building_admin at gate L1).
@@ -28,7 +32,7 @@ final class GuestPermitAnalytics
     public const WINDOWS = [30, 90];
 
     /**
-     * @return list<array{ref: string, days_30: int, days_90: int, permits: int, observations: int, residents: int, last_seen: string, registered: bool, frequent: bool}>
+     * @return list<array{ref: string, days_30: int, days_90: int, permits: int, observations: int, residents: int, pass_days: int, last_seen: string, registered: bool, frequent: bool}>
      */
     public function byPlate(int $limit = 200): array
     {
@@ -36,21 +40,35 @@ final class GuestPermitAnalytics
         $today = CarbonImmutable::now('Europe/Riga')->startOfDay();
         $threshold = self::frequentDays();
 
+        $since90 = $today->subDays(90)->toDateString();
         $rows = DB::select(<<<'SQL'
-            SELECT o.plate_bidx,
-                   count(DISTINCT o.observed_on) FILTER (WHERE o.observed_on > ?::date) AS days_30,
-                   count(DISTINCT o.observed_on) AS days_90,
-                   count(DISTINCT o.permit_id) AS permits,
-                   count(*) AS observations,
-                   count(DISTINCT o.created_by) FILTER (WHERE o.source = 'resident') AS residents,
-                   max(o.observed_on) AS last_seen,
-                   EXISTS (SELECT 1 FROM vehicles v WHERE v.building_id = o.building_id AND v.plate_bidx = o.plate_bidx AND v.status = 'active') AS registered
-              FROM permit_plate_observations o
-             WHERE o.building_id = ? AND o.observed_on > ?::date
-             GROUP BY o.building_id, o.plate_bidx
+            WITH seen AS (
+                SELECT o.plate_bidx, o.observed_on AS d, o.permit_id, o.source, o.created_by
+                  FROM permit_plate_observations o
+                 WHERE o.building_id = ? AND o.observed_on > ?::date
+                UNION ALL
+                SELECT g.plate_bidx, gs.d::date, NULL::bigint, 'pass', g.issued_by
+                  FROM guest_passes g
+                 CROSS JOIN LATERAL generate_series(
+                       (g.starts_at AT TIME ZONE 'Europe/Riga')::date,
+                       (LEAST(coalesce(g.ended_at, g.ends_at), g.ends_at) AT TIME ZONE 'Europe/Riga')::date,
+                       interval '1 day') AS gs(d)
+                 WHERE g.building_id = ? AND gs.d::date > ?::date AND gs.d::date <= ?::date
+            )
+            SELECT s.plate_bidx,
+                   count(DISTINCT s.d) FILTER (WHERE s.d > ?::date) AS days_30,
+                   count(DISTINCT s.d) AS days_90,
+                   count(DISTINCT s.permit_id) AS permits,
+                   count(*) FILTER (WHERE s.source <> 'pass') AS observations,
+                   count(DISTINCT s.created_by) FILTER (WHERE s.source = 'resident') AS residents,
+                   count(DISTINCT s.d) FILTER (WHERE s.source = 'pass') AS pass_days,
+                   max(s.d) AS last_seen,
+                   EXISTS (SELECT 1 FROM vehicles v WHERE v.building_id = ? AND v.plate_bidx = s.plate_bidx AND v.status = 'active') AS registered
+              FROM seen s
+             GROUP BY s.plate_bidx
              ORDER BY days_30 DESC, days_90 DESC, last_seen DESC
              LIMIT ?
-            SQL, [$today->subDays(30)->toDateString(), $b, $today->subDays(90)->toDateString(), max(1, $limit)]);
+            SQL, [$b, $since90, $b, $since90, $today->toDateString(), $today->subDays(30)->toDateString(), $b, max(1, $limit)]);
 
         return array_map(static fn (object $r): array => [
             'ref' => self::ref((int) $b, (string) Bytea::decode($r->plate_bidx)),
@@ -59,6 +77,7 @@ final class GuestPermitAnalytics
             'permits' => (int) $r->permits,
             'observations' => (int) $r->observations,
             'residents' => (int) $r->residents,
+            'pass_days' => (int) $r->pass_days,
             'last_seen' => (string) $r->last_seen,
             'registered' => (bool) $r->registered,
             'frequent' => (int) $r->days_30 >= $threshold,
@@ -105,7 +124,8 @@ final class GuestPermitAnalytics
         $since = CarbonImmutable::now('Europe/Riga')->startOfDay()->subDays(90)->toDateString();
 
         $bidxs = DB::table('permit_plate_observations')->where('building_id', $b)->where('observed_on', '>', $since)
-            ->distinct()->pluck('plate_bidx');
+            ->distinct()->pluck('plate_bidx')
+            ->merge(DB::table('guest_passes')->where('building_id', $b)->where('ends_at', '>', $since)->distinct()->pluck('plate_bidx'));
 
         foreach ($bidxs as $raw) {
             $bidx = (string) Bytea::decode($raw);

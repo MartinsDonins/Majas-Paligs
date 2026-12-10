@@ -34,6 +34,12 @@ final readonly class BuildingSettings
     public const ENFORCEMENT_MODES = ['visible_permit', 'plate_list', 'both'];
 
     /**
+     * Round 5 resident parking features (PARK-020…PARK-022), each OFF by default and live only while resident parking is
+     * (gate L2 + modules.parking): "Paziņot auto īpašniekam", "Ziņot par problēmu", digital guest passes.
+     */
+    public const PARKING_FEATURES = ['owner_notice', 'problem_reports', 'guest_passes'];
+
+    /**
      * @param  array{heating: bool, outages: bool, parking: bool, announcements: bool, calendar: bool, polls: bool, push: bool, requests: bool, stairwell_log: bool, water: bool}  $modules
      * @param  array{name: ?string, contact: ?string, basis_ref: ?string}  $controller
      * @param  list<string>  $dpaScope
@@ -41,6 +47,8 @@ final readonly class BuildingSettings
      * @param  array{heating_floors: bool, apartment_numbers: bool, decided_ref: ?string}  $shareWithManager
      * @param  array{user_hour: int, user_day: int, building_day: int}  $lookupQuota
      * @param  array{building_hour: int}  $pinLimits
+     * @param  array{owner_notice: bool, problem_reports: bool, guest_passes: bool}  $parkingFeatures
+     * @param  array{guest_pass_month: int, guest_pass_active: int, main_per_apartment: int}  $parkingLimits
      */
     public function __construct(
         public array $modules = ['heating' => false, 'outages' => false, 'parking' => false, 'announcements' => false, 'calendar' => false, 'polls' => false, 'push' => false, 'requests' => false, 'stairwell_log' => false, 'water' => false],
@@ -63,6 +71,8 @@ final readonly class BuildingSettings
         public int $plateIndexKeyVersion = 1,
         public ?string $rosterInformedAt = null,
         public ?string $openingCompletedAt = null,
+        public array $parkingFeatures = ['owner_notice' => false, 'problem_reports' => false, 'guest_passes' => false],
+        public array $parkingLimits = ['guest_pass_month' => 10, 'guest_pass_active' => 2, 'main_per_apartment' => 1],
     ) {
         if (! in_array($this->parkingEnforcementMode, self::ENFORCEMENT_MODES, true)) {
             throw new InvalidArgumentException('Invalid parking_enforcement_mode.');
@@ -122,6 +132,18 @@ final readonly class BuildingSettings
             }
         }
 
+        $features = $d->parkingFeatures;
+        foreach (self::PARKING_FEATURES as $f) {
+            $features[$f] = (bool) ($data['parking_features'][$f] ?? false);
+        }
+
+        $limits = $d->parkingLimits;
+        foreach (array_keys($limits) as $k) {
+            if (isset($data['parking_limits'][$k])) {
+                $limits[$k] = max($k === 'guest_pass_month' ? 0 : 1, min(100, (int) $data['parking_limits'][$k]));
+            }
+        }
+
         $scope = array_values(array_unique(array_map('strval', (array) ($data['dpa_scope'] ?? []))));
         sort($scope);
 
@@ -146,6 +168,8 @@ final readonly class BuildingSettings
             plateIndexKeyVersion: max(1, (int) ($data['plate_index_key_version'] ?? 1)),
             rosterInformedAt: self::str($data['roster_informed_at'] ?? null),
             openingCompletedAt: self::str($data['opening_completed_at'] ?? null),
+            parkingFeatures: $features,
+            parkingLimits: $limits,
         );
     }
 
@@ -175,6 +199,8 @@ final readonly class BuildingSettings
             'plate_index_key_version' => $this->plateIndexKeyVersion,
             'roster_informed_at' => $this->rosterInformedAt,
             'opening_completed_at' => $this->openingCompletedAt,
+            'parking_features' => $this->parkingFeatures,
+            'parking_limits' => $this->parkingLimits,
         ];
     }
 
@@ -209,6 +235,14 @@ final readonly class BuildingSettings
     public function commsEnabled(): bool
     {
         return $this->moduleEnabled('announcements') || $this->moduleEnabled('calendar') || $this->moduleEnabled('polls');
+    }
+
+    /**
+     * A round 5 resident parking feature is switched on (it acts only while resident parking itself is live).
+     */
+    public function parkingFeature(string $feature): bool
+    {
+        return (bool) ($this->parkingFeatures[$feature] ?? false);
     }
 
     public function pinPaused(?CarbonImmutable $now = null): bool

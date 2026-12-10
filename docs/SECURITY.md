@@ -381,6 +381,48 @@ markers: `REDIS_PASSWORD` is mandatory in `docker/compose.prod.yaml`, the app re
 without it or with `DB_SSLMODE` disable/allow/prefer (`App\Support\ProductionGuard`), sessions are encrypted
 (`SESSION_ENCRYPT=true`). Keep Redis on the private Coolify network only.
 
+## Parking — round 5 neighbour tools (PARK-020…023)
+Three house toggles (`settings.parking_features`: `owner_notice`, `problem_reports`, `guest_passes`), all **OFF** by
+default; resident pages exist only with parking L2 + module + the toggle (404 otherwise; policies re-check approved
+membership). Changing a toggle or a limit (`settings.parking_limits`) needs building_admin + a fresh step-up
+(`updateParkingGate`) and is audited as `settings.update`.
+- **"Paziņot auto īpašniekam"** (owner notice): the answer is exactly the "Atrodi caurlaidi" yes / no (same
+  `isRegistered` predicate, or an active digital guest pass): "Paziņojums nosūtīts" / "Auto nav reģistrēts šajā
+  mājā". So it is treated as a lookup: one shared quota unit, a `plate_lookups` row with reason `owner_notice` and
+  the SHOWN result (and the result appears in the reporter's export, `GdprExporter::SHOWN_RESULT`). The owner's
+  apartment members (approved, not erased) get reason + time + house only (in-app + e-mail, and Web Push for people who opted in
+  to "Mans auto", via the `ResidentNotifier` channel list `notify.channels`) — never the reporter, the plate or the note. The note
+  (≤ 200 chars, no phone numbers / links / e-mail addresses) is staff-only. Abuse limits: per reporter per hour / day,
+  one notice per car + reason per 30-minute cooldown (a repeat inside it is a "+1" and answers the same "sent"), at
+  most N notices per car per day across reasons (`PARKING_OWNER_NOTICE_*`). Every notice is audited
+  `parking_report.owner_notice` and lands in the report queue.
+- **"Ziņot par pārkāpumu"** (problem report): always the neutral "Paldies, ziņojums nodots" (`plate_lookups.result`
+  NULL — no oracle); the same car on the same Riga day merges into one row (owner notices: per reason) with a "+1" per new reporter apartment
+  (`parking_report_reporters`, UNIQUE per report + user). Limits per reporter / car / house per day, house photo caps;
+  the photo is re-encoded (EXIF/GPS stripped, ≤ 1600 px, private disk) and served only via a 5-minute signed URL +
+  step-up to parking_officer / building_admin (`parking_report.photo_view` audited). Reporter identities: visible only
+  through the audited "Ziņotāji" action (apartment numbers; `parking_report.reporters` with the reporters as data
+  subjects). The queue lists group refs, never plates; "Rādīt numuru" = `RevealService::revealReport` (fresh step-up,
+  reason, shared 10/day cap, the car's apartment members as subjects + notice).
+- **Manager CSV of the report queue**: 10-minute signed URL + step-up + `ParkingReportPolicy::export` + a per-person
+  daily cap (`export_per_day`); generated on demand, never stored; columns = ref, day, category, place, counts,
+  status — **no reporter identities, notes or apartments**; the plate only on rows the officer set to "Nodots
+  pārvaldniekam" (audited `parking_report.export` with row / plate counts). The permit-list export for the manager
+  stays the existing four-eyes ParkingExport (PARK-013); "Pārbaudīt sarakstu" only links to it and shows permit /
+  apartment numbers and vehicle aliases, never a plate.
+- **Digital guest pass**: one plate per pass for 2 / 4 / 12 / 24 / 48 h (DB CHECK ≤ 48 h), issued by a member who may
+  manage the apartment's cars, within house limits (per apartment per month, N active; advisory-locked). Sealed with
+  PlateVault (AD = building + `guest_passes` + id) + blind index, re-keyed by `plates:rekey`. "Atrodi caurlaidi"
+  answers "Ir viesa caurlaide (līdz HH:MM)" — never the apartment. Officers see refs (`G-…`, the analytics ref) and
+  reveal through `RevealService::revealGuestPass` (`guest_pass.reveal`, shared cap, the issuing apartment's members as
+  subjects). Passes feed the guest analytics as "pass days" with a source label.
+- **Retention** (RetentionTable rows, LV/RU): report photos 90 days and report rows 12 months
+  (`prune:parking-reports`), guest passes 90 days after they ended (`prune:guest-passes`), both as `majas_retention`
+  (SELECT + DELETE; UPDATE of the photo columns only). **GDPR**: the export lists the person's notices / reports
+  (plate they typed, category, day, place / note only for rows they opened) and the passes they issued; erasure
+  deletes their "+1" rows, the photos they took, the reporter link + place + note of rows they opened (the row stays as
+  house data about the car) and the passes they issued.
+
 ## GDPR
 Split controllership (CoreDigify = platform accounts; the house = house data) and gate **L-core** (controller,
 DPA, published building notice) before any membership. The DPA fields (date, ref, scope) are recorded **only in the

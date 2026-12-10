@@ -11,7 +11,7 @@ namespace App\Services\Parking;
  */
 final readonly class VaultContext
 {
-    public const TABLES = ['vehicles', 'sightings', 'permit_plate_observations'];
+    public const TABLES = ['vehicles', 'sightings', 'permit_plate_observations', 'parking_reports', 'guest_passes'];
 
     public function __construct(
         public int $buildingId,

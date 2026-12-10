@@ -30,7 +30,7 @@ function auditLang(string $file): array
  */
 function auditLangMerged(string $locale): array
 {
-    return array_merge(...array_map(static fn (string $dir): array => auditLang("{$dir}{$locale}.json"), ['', 'admin/', 'roster/', 'start/', 'parking/', 'comms/', 'house/']));
+    return array_merge(...array_map(static fn (string $dir): array => auditLang("{$dir}{$locale}.json"), ['', 'admin/', 'roster/', 'start/', 'parking/', 'comms/', 'house/', 'neighbours/']));
 }
 
 /**

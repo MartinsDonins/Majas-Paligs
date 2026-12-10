@@ -54,6 +54,10 @@ final class Lookup extends Component
     #[Locked]
     public ?bool $guestFound = null;
 
+    /** Round 5 (PARK-022): "Ir viesa caurlaide (līdz HH:MM)" — Riga time only, never the apartment. */
+    #[Locked]
+    public ?string $guestUntil = null;
+
     #[Locked]
     public ?int $retryAfter = null;
 
@@ -68,7 +72,7 @@ final class Lookup extends Component
     public function setTab(string $tab): void
     {
         $this->tab = in_array($tab, self::TABS, true) ? $tab : 'find';
-        $this->reset('registered', 'guestFound', 'error');
+        $this->reset('registered', 'guestFound', 'guestUntil', 'error');
     }
 
     public function setReason(string $reason): void
@@ -81,13 +85,14 @@ final class Lookup extends Component
         Gate::authorize('lookup', PlateLookup::class);
         $this->error = null;
         $this->registered = null;
+        $this->guestUntil = null;
 
         $result = app(PlateLookupService::class)->lookup($this->user(), $plate, LookupReason::tryFrom($this->reason) ?? LookupReason::UnknownCar);
 
         match ($result->status) {
             LookupResult::INVALID => $this->error = 'invalid',
             LookupResult::RATE_LIMITED => $this->retryAfter = $result->retryAfter,
-            default => [$this->registered, $this->retryAfter] = [$result->registered, null],
+            default => [$this->registered, $this->retryAfter, $this->guestUntil] = [$result->registered, null, $result->guestUntil?->timezone('Europe/Riga')->format('H:i')],
         };
     }
 
@@ -112,7 +117,7 @@ final class Lookup extends Component
 
     public function again(): void
     {
-        $this->reset('registered', 'guestFound', 'error');
+        $this->reset('registered', 'guestFound', 'guestUntil', 'error');
     }
 
     /**
@@ -131,6 +136,7 @@ final class Lookup extends Component
             'canReport' => Gate::allows('reportGuest', Permit::class),
             'completeness' => $completeness->forBuilding(),
             'reasons' => self::reasons(),
+            'features' => array_filter(CurrentBuilding::get()->settings->parkingFeatures),
         ])->title(__('parking.lookup.title'));
     }
 }

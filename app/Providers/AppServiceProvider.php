@@ -80,6 +80,8 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->make('translator')->addJsonPath(lang_path('comms'));
         // Round 5 house modules: requests to the manager, stairwell log, water losses (lang/house/{lv,ru}.json).
         $this->app->make('translator')->addJsonPath(lang_path('house'));
+        // Round 5 neighbour reports + guest passes ("Paziņot auto īpašniekam", problem queue, "Viesa caurlaide").
+        $this->app->make('translator')->addJsonPath(lang_path('neighbours'));
 
         // Filament shows labels exactly as translated: its default English Title Case turned "Kāpņu telpas" into
         // "Kāpņu Telpas" and "Сообщения о тепле" into "Сообщения О Тепле" (QA 2026-10-20).
@@ -129,6 +131,9 @@ final class AppServiceProvider extends ServiceProvider
         Gate::define('parking-analytics', [Policies\ParkingAnalyticsPolicy::class, 'view']);
         Gate::define('parking-analytics-apartments', [Policies\ParkingAnalyticsPolicy::class, 'viewPerApartment']);
         Gate::define('parking-import', [Policies\PermitImportPolicy::class, 'import']);
+        // Round 5 — owner notices + problem reports (one queue) and digital guest passes (PARK-020…PARK-022).
+        Gate::policy(Models\ParkingReport::class, Policies\ParkingReportPolicy::class);
+        Gate::policy(Models\GuestPass::class, Policies\GuestPassPolicy::class);
 
         // Round 2 — resident roster (gate L-R in before()) and the shared CSV import pipeline (ROUND2-SPEC §4–§5).
         Gate::policy(Models\ResidentContact::class, Policies\ResidentContactPolicy::class);

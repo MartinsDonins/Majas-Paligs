@@ -11,6 +11,21 @@
         <x-ui.banner variant="info" icon="circle-check">{{ __('parking.mine.flash.'.$flash) }}</x-ui.banner>
     @endif
 
+    @if ($notices !== [])
+        {{-- Round 5: "Kaimiņš paziņoja par jūsu auto" — reason and time; never who sent it. --}}
+        <section class="card stack" aria-labelledby="notices-h" data-testid="owner-notices">
+            <h2 id="notices-h" class="text-lg">{{ __('neighbours.notice.recent') }}</h2>
+            <ul>
+                @foreach ($notices as $n)
+                    <li class="list-row">
+                        <span class="font-semibold">{{ $n['category']->label() }}</span>
+                        <time class="text-sm muted tnum" datetime="{{ $n['at']->toIso8601String() }}">{{ $n['at']->timezone('Europe/Riga')->format('d.m. H:i') }}</time>
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     @if ($apartment === null)
         <x-ui.banner variant="info" icon="clock">{{ __('parking.pending_read_only') }}</x-ui.banner>
     @else
