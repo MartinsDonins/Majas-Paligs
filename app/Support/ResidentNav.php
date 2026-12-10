@@ -12,7 +12,7 @@ use App\Models\Building;
  *
  * The bar never holds more than four items: Sākums, two module slots, Vairāk. Five labels clip at 320–360 px in RU
  * (and in LV with 200 % text), so the module slots are filled in a fixed priority — Stāvvieta, then Ziņas, then
- * Siltums — and every switched-on module that did not get a slot is listed on the Vairāk page instead
+ * Siltums, then Māja — and every switched-on module that did not get a slot is listed on the Vairāk page instead
  * (owner, 2026-12-10: parking first, then news; the rest in Vairāk).
  */
 final class ResidentNav
@@ -80,6 +80,16 @@ final class ResidentNav
                 'icon' => 'thermometer',
                 'label' => __('nav.heating'),
                 'active' => $active === 'heating' || request()->routeIs('building.heating', 'building.water', 'building.incident'),
+            ];
+        }
+
+        if ($settings->moduleEnabled('requests') || $settings->moduleEnabled('stairwell_log') || $settings->moduleEnabled('water')) {
+            $items[] = [
+                'key' => 'house',
+                'href' => route('building.house', $building),
+                'icon' => 'clipboard-list',
+                'label' => __('house.nav'),
+                'active' => request()->routeIs('building.house', 'building.requests', 'building.request', 'building.log', 'building.water-loss'),
             ];
         }
 

@@ -715,3 +715,4 @@ function openPath(object $page, string $path): void
 require_once __DIR__.'/Support/RosterHelpers.php';
 require_once __DIR__.'/Support/McpHelpers.php';
 require_once __DIR__.'/Support/CommsHelpers.php';
+require_once __DIR__.'/Support/HouseHelpers.php';

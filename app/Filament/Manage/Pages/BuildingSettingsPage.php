@@ -100,6 +100,9 @@ final class BuildingSettingsPage extends Page
             'module_calendar' => $s->modules['calendar'],
             'module_polls' => $s->modules['polls'],
             'module_push' => $s->modules['push'],
+            'module_requests' => $s->modules['requests'],
+            'module_stairwell_log' => $s->modules['stairwell_log'],
+            'module_water' => $s->modules['water'],
             'parking_enforcement_mode' => $s->parkingEnforcementMode,
             'parking_rules_adopted_at' => $s->parkingRulesAdoptedAt,
             'parking_amnesty_until' => $s->parkingAmnestyUntil,
@@ -148,6 +151,13 @@ final class BuildingSettingsPage extends Page
                         Toggle::make('module_outages')->label(__('enum.module.outages')),
                         Toggle::make('module_parking')->label(__('enum.module.parking'))
                             ->helperText(__('admin.settings.parking_module_help')),
+                        // Round 5 modules (house.json): what residents get, who sees what (LV/RU explanation).
+                        Toggle::make('module_requests')->label(__('enum.module.requests'))
+                            ->helperText(__('house.settings.requests_help')),
+                        Toggle::make('module_stairwell_log')->label(__('enum.module.stairwell_log'))
+                            ->helperText(__('house.settings.stairwell_log_help')),
+                        Toggle::make('module_water')->label(__('enum.module.water'))
+                            ->helperText(__('house.settings.water_help')),
                     ]),
                 // Round 5 — communication (Ziņas): every module explained in LV / RU; all default OFF.
                 Section::make(__('comms.settings.title'))
@@ -215,6 +225,9 @@ final class BuildingSettingsPage extends Page
                     'calendar' => (bool) ($data['module_calendar'] ?? false),
                     'polls' => (bool) ($data['module_polls'] ?? false),
                     'push' => (bool) ($data['module_push'] ?? false),
+                    'requests' => (bool) ($data['module_requests'] ?? false),
+                    'stairwell_log' => (bool) ($data['module_stairwell_log'] ?? false),
+                    'water' => (bool) ($data['module_water'] ?? false),
                 ],
                 'parking_enforcement_mode' => $data['parking_enforcement_mode'] ?? 'visible_permit',
                 'parking_rules_adopted_at' => $data['parking_rules_adopted_at'] ?? null,

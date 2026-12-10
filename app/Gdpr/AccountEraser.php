@@ -23,6 +23,7 @@ use App\Models\ResidentContact;
 use App\Models\TrustedDevice;
 use App\Models\User;
 use App\Notifications\RosterContactsErased;
+use App\Services\House\HousePhotoStore;
 use App\Services\Parking\VehicleRemovalService;
 use App\Services\Roster\ContactVault;
 use App\Tenancy\CurrentBuilding;
@@ -73,6 +74,10 @@ final class AccountEraser
                 // status_reason=account_deleted + officer task), then the apartment declarations this user made.
                 app(VehicleRemovalService::class)->removeAllDeclaredBy($userId);
                 DB::table('apartment_parking_declarations')->where('building_id', $building->id)->where('declared_by_user_id', $userId)->delete();
+
+                // Round 5: my private notes and photos on requests / stairwell-log entries go; the structured rows stay
+                // as house history (category, stairwell, counts), pointing at the tombstone like heating reports.
+                self::eraseHouseNotes((int) $building->id, $userId);
             });
         });
 
@@ -118,6 +123,24 @@ final class AccountEraser
 
             $user->delete(); // soft delete → deleted_at; hard delete later by prune:users after the last audit reference
         });
+    }
+
+    /**
+     * Clear the user's private notes and delete their photos in the round-5 house modules of one building.
+     */
+    private static function eraseHouseNotes(int $buildingId, int $userId): void
+    {
+        $disk = HousePhotoStore::disk();
+        foreach (['house_requests', 'stairwell_log_entries'] as $table) {
+            foreach (DB::table($table)->where('building_id', $buildingId)->where('created_by_user_id', $userId)->whereNotNull('photo_path')->pluck('photo_path') as $path) {
+                $disk->delete((string) $path);
+            }
+        }
+
+        DB::table('house_requests')->where('building_id', $buildingId)->where('created_by_user_id', $userId)
+            ->update(['details' => null, 'photo_path' => null, 'photo_bytes' => null, 'photo_deleted_at' => DB::raw('CASE WHEN photo_path IS NULL THEN photo_deleted_at ELSE now() END'), 'updated_at' => now()]);
+        DB::table('stairwell_log_entries')->where('building_id', $buildingId)->where('created_by_user_id', $userId)
+            ->update(['details' => null, 'photo_path' => null, 'photo_bytes' => null, 'photo_public' => false, 'photo_deleted_at' => DB::raw('CASE WHEN photo_path IS NULL THEN photo_deleted_at ELSE now() END'), 'updated_at' => now()]);
     }
 
     /**

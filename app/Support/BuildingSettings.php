@@ -15,7 +15,12 @@ use InvalidArgumentException;
  */
 final readonly class BuildingSettings
 {
-    public const MODULES = ['heating', 'outages', 'parking', 'announcements', 'calendar', 'polls', 'push'];
+    /**
+     * Resident modules (buildings.settings.modules), all off by default. Round 5: communication (`announcements`,
+     * `calendar`, `polls`, `push`) and house modules — `requests` (pieteikumi pārvaldniekam, MGR-002), `stairwell_log`
+     * (kāpņu telpas žurnāls) and `water` (ūdens zudumi, WATER-001).
+     */
+    public const MODULES = ['heating', 'outages', 'parking', 'announcements', 'calendar', 'polls', 'push', 'requests', 'stairwell_log', 'water'];
 
     /**
      * Round 5 communication modules (INFO-004 / INFO-006 / INFO-010 / UI-006). All default OFF: the house switches on
@@ -29,7 +34,7 @@ final readonly class BuildingSettings
     public const ENFORCEMENT_MODES = ['visible_permit', 'plate_list', 'both'];
 
     /**
-     * @param  array{heating: bool, outages: bool, parking: bool, announcements: bool, calendar: bool, polls: bool, push: bool}  $modules
+     * @param  array{heating: bool, outages: bool, parking: bool, announcements: bool, calendar: bool, polls: bool, push: bool, requests: bool, stairwell_log: bool, water: bool}  $modules
      * @param  array{name: ?string, contact: ?string, basis_ref: ?string}  $controller
      * @param  list<string>  $dpaScope
      * @param  array{user_day: int, user_plate_day: int, building_day: int, building_photos_day: int, building_photo_mb: int}  $sightingQuota
@@ -38,7 +43,7 @@ final readonly class BuildingSettings
      * @param  array{building_hour: int}  $pinLimits
      */
     public function __construct(
-        public array $modules = ['heating' => false, 'outages' => false, 'parking' => false, 'announcements' => false, 'calendar' => false, 'polls' => false, 'push' => false],
+        public array $modules = ['heating' => false, 'outages' => false, 'parking' => false, 'announcements' => false, 'calendar' => false, 'polls' => false, 'push' => false, 'requests' => false, 'stairwell_log' => false, 'water' => false],
         public string $parkingEnforcementMode = 'visible_permit',
         public ?string $parkingRulesAdoptedAt = null,
         public ?string $parkingAmnestyUntil = null,

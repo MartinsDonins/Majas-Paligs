@@ -8,6 +8,7 @@ use App\Http\Controllers\Auth\PostLoginRedirect;
 use App\Http\Controllers\BuildingExportDownloadController;
 use App\Http\Controllers\DataExportDownloadController;
 use App\Http\Controllers\HealthController;
+use App\Http\Controllers\HousePhotoController;
 use App\Http\Controllers\ImportTemplateController;
 use App\Http\Controllers\InviteLetterController;
 use App\Http\Controllers\LegacyPanelRedirect;
@@ -43,6 +44,11 @@ use App\Livewire\Elder\Panel as ElderPanel;
 use App\Livewire\Heating\Grid as HeatingGrid;
 use App\Livewire\Home\Dashboard;
 use App\Livewire\Home\Start;
+use App\Livewire\House\Hub as HouseHub;
+use App\Livewire\House\RequestDetail as HouseRequestDetail;
+use App\Livewire\House\Requests as HouseRequests;
+use App\Livewire\House\StairwellLog;
+use App\Livewire\House\WaterLoss;
 use App\Livewire\Me\Apartment as MeApartment;
 use App\Livewire\Me\PasskeyOffer;
 use App\Livewire\Me\Privacy as MePrivacy;
@@ -217,6 +223,21 @@ Route::prefix('/b/{building:slug}')
         Route::get('/files/parking-sign', ParkingSignController::class)
             ->middleware(['role:parking_officer,building_admin'])
             ->name('building.parking-sign');
+
+        // ---- Round 5: requests to the manager (MGR-002), stairwell log (INFO-011), water losses (WATER-001). Each
+        // module is off by default; requests / log writes also need gate L-core (model guards + policies). ----
+        Route::get('/house', HouseHub::class)->middleware('module:requests,stairwell_log,water')->name('building.house');
+        Route::get('/requests', HouseRequests::class)->middleware('module:requests')->name('building.requests');
+        Route::get('/requests/{houseRequest}', HouseRequestDetail::class)->middleware('module:requests')
+            ->where('houseRequest', '[0-9a-z]{26}')
+            ->name('building.request');
+        Route::get('/log', StairwellLog::class)->middleware('module:stairwell_log')->name('building.log');
+        Route::get('/water-loss', WaterLoss::class)->middleware('module:water')->name('building.water-loss');
+        // Photos: 5-minute signed URL + policy viewPhoto (reporter, staff; approved found/lost photos: the stairwell).
+        Route::get('/files/house-photos/{type}/{id}', HousePhotoController::class)
+            ->middleware(['module:requests,stairwell_log', 'signed'])
+            ->where(['type' => 'requests|log', 'id' => '[0-9a-z]{26}'])
+            ->name('building.house-photo');
     });
 
 // Unknown URL: our 404 page in the visitor's language (SetLocale reads the mp_locale cookie). Session-less, so a

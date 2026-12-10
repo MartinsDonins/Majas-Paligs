@@ -24,13 +24,13 @@ function auditLang(string $file): array
 }
 
 /**
- * All JSON strings of a locale as the translator merges them (lang/, admin/, roster/, start/, comms/ — AppServiceProvider).
+ * All JSON strings of a locale as the translator merges them (lang/, admin/, roster/, start/, parking/, comms/, house/ — AppServiceProvider).
  *
  * @return array<string, string>
  */
 function auditLangMerged(string $locale): array
 {
-    return array_merge(...array_map(static fn (string $dir): array => auditLang("{$dir}{$locale}.json"), ['', 'admin/', 'roster/', 'start/', 'parking/', 'comms/']));
+    return array_merge(...array_map(static fn (string $dir): array => auditLang("{$dir}{$locale}.json"), ['', 'admin/', 'roster/', 'start/', 'parking/', 'comms/', 'house/']));
 }
 
 /**

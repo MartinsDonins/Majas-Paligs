@@ -78,6 +78,8 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->make('translator')->addJsonPath(lang_path('parking'));
         // Round 5 house communication strings (board, calendar, polls, Web Push; lang/comms/{lv,ru}.json).
         $this->app->make('translator')->addJsonPath(lang_path('comms'));
+        // Round 5 house modules: requests to the manager, stairwell log, water losses (lang/house/{lv,ru}.json).
+        $this->app->make('translator')->addJsonPath(lang_path('house'));
 
         // Filament shows labels exactly as translated: its default English Title Case turned "Kāpņu telpas" into
         // "Kāpņu Telpas" and "Сообщения о тепле" into "Сообщения О Тепле" (QA 2026-10-20).
@@ -146,6 +148,11 @@ final class AppServiceProvider extends ServiceProvider
         foreach ([Models\Section::class, Models\Riser::class, Models\Room::class, Models\LandParcel::class, Models\RiserLink::class] as $structure) {
             Gate::policy($structure, Policies\StructurePolicy::class);
         }
+
+        // Round 5 — requests to the manager, stairwell log (gate L-core in the model guards), water losses.
+        Gate::policy(Models\HouseRequest::class, Policies\HouseRequestPolicy::class);
+        Gate::policy(Models\StairwellLogEntry::class, Policies\StairwellLogPolicy::class);
+        Gate::policy(Models\WaterLossMonth::class, Policies\WaterLossPolicy::class);
 
         // Invite letters are not a model ability: InvitePolicy::print via a gate name.
         Gate::define('print-invites', static fn (Models\User $user): bool => Gate::forUser($user)->allows('print', Models\ApartmentInvite::class));

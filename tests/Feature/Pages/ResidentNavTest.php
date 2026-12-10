@@ -6,7 +6,7 @@ use App\Support\ResidentNav;
 
 /*
  * Bottom bar (owner, 2026-12-10): never more than Sākums + two module slots + Vairāk; the slots go to Stāvvieta, then
- * Ziņas, then Siltums, and whatever did not fit is listed on the Vairāk page.
+ * Ziņas, then Siltums, then Māja, and whatever did not fit is listed on the Vairāk page.
  */
 function navKeys(array $items): array
 {
@@ -15,12 +15,12 @@ function navKeys(array $items): array
 
 it('fills the two slots in priority order and moves the rest to Vairāk', function (): void {
     $b = parkingHouse('nav-all');
-    $b->forceFill(['settings' => $b->settings->with(['modules' => ['heating' => true, 'outages' => true, 'announcements' => true]])])->save();
+    $b->forceFill(['settings' => $b->settings->with(['modules' => ['heating' => true, 'outages' => true, 'announcements' => true, 'water' => true]])])->save();
 
     $nav = inBuilding($b->refresh(), fn () => ResidentNav::for($b));
 
     expect(navKeys($nav['bar']))->toBe(['parking', 'comms'])
-        ->and(navKeys($nav['overflow']))->toBe(['heating']);
+        ->and(navKeys($nav['overflow']))->toBe(['heating', 'house']);
 });
 
 it('keeps heating in the bar while there is room', function (): void {

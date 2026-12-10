@@ -3,7 +3,7 @@
     use App\Tenancy\CurrentBuilding;
     $building = CurrentBuilding::find();
     $showViewSwitch = \App\Support\ViewSwitch::canSwitch(auth()->user());
-    // Bottom bar: Sākums · up to two module slots (Stāvvieta → Ziņas → Siltums) · Vairāk; the rest is listed on Vairāk
+    // Bottom bar: Sākums · up to two module slots (Stāvvieta → Ziņas → Siltums → Māja) · Vairāk; the rest is listed on Vairāk
     // (App\Support\ResidentNav — five labels clip at 320–360 px in RU / with 200 % text).
     $nav = $building !== null ? \App\Support\ResidentNav::for($building, $active) : null;
 @endphp

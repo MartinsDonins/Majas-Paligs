@@ -28,6 +28,9 @@ final class RetentionTable
         ['key' => 'sightings', 'period' => 'twelve_months', 'modules' => ['parking'], 'command' => 'PruneSightings', 'interval' => "interval '12 months'"],
         ['key' => 'plate_lookups', 'period' => 'six_months', 'modules' => ['parking'], 'command' => 'PrunePlateLookups', 'interval' => "interval '6 months'"],
         ['key' => 'vehicles', 'period' => 'thirty_days_after_end', 'modules' => ['parking'], 'command' => 'PruneVehicles', 'interval' => "interval '30 days'"],
+        // Round 5 house modules (requests / stairwell log run under L-core, i.e. the core DPA scope and notice).
+        ['key' => 'house_photos', 'period' => 'thirty_days_after_resolved', 'modules' => ['core'], 'command' => 'PruneHousePhotos', 'interval' => "interval '30 days'"],
+        ['key' => 'stairwell_log', 'period' => 'twelve_months_after_resolved', 'modules' => ['core'], 'command' => 'PruneHousePhotos', 'interval' => "interval '12 months'"],
         ['key' => 'roster', 'period' => 'until_moved_out', 'modules' => ['roster'], 'command' => null, 'interval' => null],
         ['key' => 'import_files', 'period' => 'twenty_four_hours', 'modules' => ['roster', 'parking'], 'command' => null, 'interval' => null],
         ['key' => 'backups', 'period' => 'thirty_days', 'modules' => ['core'], 'command' => null, 'interval' => null],

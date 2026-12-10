@@ -1,12 +1,12 @@
 // Lang key parity check (CI): lang/lv.json ⇔ lang/ru.json, lang/admin/lv.json ⇔ lang/admin/ru.json and
 // lang/roster/lv.json ⇔ lang/roster/ru.json (round 2 roster + CSV import strings) and lang/start/{lv,ru}.json
-// (first-run strings, FIRSTRUN-001), lang/parking/{lv,ru}.json (R4 parking + design strings) and lang/comms/{lv,ru}.json
-// (round 5 house communication).
+// (first-run strings, FIRSTRUN-001), lang/parking/{lv,ru}.json (R4 parking + design strings), lang/comms/{lv,ru}.json
+// (round 5 house communication) and lang/house/{lv,ru}.json (round 5: requests, stairwell log, water losses).
 import { readFileSync } from 'node:fs';
 
 let failed = false;
 
-for (const dir of ['lang', 'lang/admin', 'lang/roster', 'lang/start', 'lang/parking', 'lang/comms']) {
+for (const dir of ['lang', 'lang/admin', 'lang/roster', 'lang/start', 'lang/parking', 'lang/comms', 'lang/house']) {
     const lv = Object.keys(JSON.parse(readFileSync(`${dir}/lv.json`, 'utf8')));
     const ru = Object.keys(JSON.parse(readFileSync(`${dir}/ru.json`, 'utf8')));
     const missingRu = lv.filter((k) => !ru.includes(k));

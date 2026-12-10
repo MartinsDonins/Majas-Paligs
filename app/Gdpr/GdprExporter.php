@@ -15,6 +15,8 @@ use App\Models\Building;
 use App\Models\BuildingRole;
 use App\Models\DataExport;
 use App\Models\HeatingReport;
+use App\Models\HouseRequest;
+use App\Models\HouseRequestSupport;
 use App\Models\IncidentConfirmation;
 use App\Models\NotificationPreference;
 use App\Models\Passkey;
@@ -26,6 +28,7 @@ use App\Models\PushSubscription;
 use App\Models\ResidentContact;
 use App\Models\Section;
 use App\Models\Sighting;
+use App\Models\StairwellLogEntry;
 use App\Models\TrustedDevice;
 use App\Models\User;
 use App\Models\Vehicle;
@@ -193,6 +196,32 @@ final class GdprExporter implements ShouldBeEncrypted, ShouldQueue
                         'plate' => app(PermitObservationService::class)->plateOf($o),
                         'guest_permit' => $o->permit->number,
                         'observed_on' => $o->observed_on->toDateString(),
+                    ])->values()->all(),
+                // Round 5: my requests to the manager (with my own private note), my "Arī mani skar" marks and my
+                // stairwell-log entries. Photos are listed as kept / not kept, like sighting photos.
+                'house_requests' => HouseRequest::query()->where('created_by_user_id', $user->id)->orderBy('created_at')->get()
+                    ->map(static fn (HouseRequest $r): array => [
+                        'category' => $r->category->value,
+                        'place' => $r->place?->value,
+                        'floor' => $r->floor,
+                        'my_note' => $r->details,
+                        'status' => $r->status->value,
+                        'created_at' => $r->created_at->toIso8601String(),
+                        'photo_kept' => $r->hasPhoto(),
+                    ])->values()->all(),
+                'house_request_supports' => HouseRequestSupport::query()->where('user_id', $user->id)->with('request:id,category')->orderBy('created_at')->get()
+                    ->map(static fn (HouseRequestSupport $support): array => [
+                        'category' => $support->request->category->value,
+                        'at' => $support->created_at->toIso8601String(),
+                    ])->values()->all(),
+                'stairwell_log_entries' => StairwellLogEntry::query()->where('created_by_user_id', $user->id)->orderBy('created_at')->get()
+                    ->map(static fn (StairwellLogEntry $e): array => [
+                        'kind' => $e->kind->value,
+                        'floor' => $e->floor,
+                        'my_note' => $e->details,
+                        'occurred_at' => $e->occurred_at->toIso8601String(),
+                        'resolved' => $e->resolved_at !== null,
+                        'photo_kept' => $e->hasPhoto(),
                     ])->values()->all(),
             ];
         }, includeEnded: true);

@@ -75,6 +75,9 @@
         @endforeach
     </section>
 
+    {{-- Round 5: requests to the manager, stairwell log, water losses (renders nothing while all three are off). --}}
+    <x-house.home-card :building="$building" />
+
     @if ($heating && ! $largeText)
         <livewire:heating.round-card />
     @endif
@@ -160,6 +163,9 @@
             <div>
                 <h2 id="deadline-h" class="text-base font-bold">{{ __('home.deadline.water_title') }}</h2>
                 <p class="text-sm muted">{{ __('home.deadline.water_body') }}</p>
+                @if ($building->settings->moduleEnabled('water'))
+                    <a href="{{ route('building.water-loss', $building) }}" class="text-sm font-semibold" wire:navigate data-testid="deadline-water-link">{{ __('house.home.water_link') }}</a>
+                @endif
             </div>
             <span class="chip chip-warning shrink-0 tnum">{{ trans_choice('home.deadline.days', $daysToDeadline, ['count' => $daysToDeadline]) }}</span>
         </section>

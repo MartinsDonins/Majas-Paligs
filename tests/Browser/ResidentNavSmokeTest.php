@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 /*
- * Bottom bar with every module on (parking, house news, heating): four items — Sākums · Stāvvieta · Ziņas · Vairāk —
+ * Bottom bar with every module on (parking, house news, heating, house requests): four items — Sākums · Stāvvieta · Ziņas · Vairāk —
  * at 320 / 360 / 390 px, LV and RU, with the root text at 200 % (and senior mode): no label clipped (no ellipsis), nothing scrolls
- * sideways, and Siltums is reachable from Vairāk.
+ * sideways, and Siltums and Māja are reachable from Vairāk.
  */
 function navLabelsClipped(object $page): array
 {
@@ -15,7 +15,7 @@ function navLabelsClipped(object $page): array
 beforeEach(function (): void {
     $this->b = parkingHouse('nav-smoke');
     $this->b->forceFill(['settings' => $this->b->settings->with(['modules' => [
-        'heating' => true, 'outages' => true, 'announcements' => true, 'calendar' => true, 'polls' => true,
+        'heating' => true, 'outages' => true, 'announcements' => true, 'calendar' => true, 'polls' => true, 'requests' => true,
     ]])])->save();
     $this->resident = parkingResident($this->b->refresh(), 1);
 });
@@ -52,6 +52,8 @@ it('reaches the module without a slot from Vairāk', function (): void {
     $this->actingAs($this->resident);
 
     $page = phone('/b/nav-smoke/me', warm: true);
+    expect($page->script('[...document.querySelectorAll("[data-testid=more-sections] a")].map(a => new URL(a.href).pathname)'))
+        ->toBe(['/b/nav-smoke/heating', '/b/nav-smoke/house']);
     $page->click('[data-testid="more-section-heating"]');
     waitUntil($page, 'location.pathname === "/b/nav-smoke/heating"');
     $page->assertNoJavaScriptErrors();

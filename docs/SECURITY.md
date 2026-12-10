@@ -392,6 +392,35 @@ their own stairwells in the manage panel (memberships, apartments, disputes, rou
 (public key material + a device label) and trusted devices (hash + label) are listed in the self-service export and
 deleted on erasure.
 
+## House modules — requests, stairwell log, water losses (round 5)
+Three resident modules, each OFF by default and switched on in Iestatījumi › Moduļi (`modules.requests`,
+`modules.stairwell_log`, `modules.water`, audited `settings.update`):
+- **No free text and no reporter visible to other residents** (PLANNING §5). Residents see structured fields only:
+  category / kind, stairwell, place, floor, status, the manager's ticket number + date and the NUMBER of apartments that
+  pressed "Arī mani skar" (`house_request_supports`, UNIQUE(request, apartment) — never which). The reporter's note
+  (`details`, ≤ 500) and photo are visible to the reporter, building_admin and the elder of that stairwell
+  (`HouseRequestPolicy` / `StairwellLogPolicy::viewDetails`); staff talk to residents only through a staff-written LV/RU
+  `public_note`. The stairwell log is shown to the residents of THAT stairwell only; the section always comes from the
+  approved membership, never from input.
+- **Never door-code storage:** a `door_code` request refuses any run of three digits (`DoorCodeGuard`, also on the
+  staff note of a code entry); a `code_on_wall` log entry can hold neither text nor a photo (service + DB CHECK).
+- **Photos** reuse the sighting hardening (finfo MIME jpeg/png/webp, ≤ 8 MB, ≤ 40 MP, re-encoded JPEG ≤ 1600 px with
+  EXIF/GPS stripped), private disk `building/{id}/house/…`, 30 per building per day and 300 MB per building, served only
+  by `HousePhotoController` through a 5-minute signed URL + policy. Staff opening someone else's photo is audited
+  (`house_photo.view`, subject = reporter → "Kas skatīja manus datus"). A found / lost item's photo reaches the
+  stairwell only after an elder / admin confirms it shows no people (`photo_public`, DB CHECK: found / lost only).
+- **Gates:** requests and log entries are personal data (reporter, note, photo) and run under gate **L-core** — model
+  guards (`CoreGate::assertOpen` on create of requests, "Arī mani skar" rows and log entries) and policies. They are
+  treated as house communication within the `core` DPA scope; the DPA / notice masters must say so (GOV-013). Water
+  losses are house aggregates from the manager's bill (no personal data, building_admin writes, members read).
+- **Manager text:** `HouseRequestService::managerText` produces the LV message with address, categories, stairwells,
+  places, floors, apartment counts and dates — never names, apartment numbers, notes or photos.
+- **Retention:** `prune:house-photos` (majas_retention; UPDATE on the photo columns only, DELETE on log entries):
+  photos 30 days after resolution, stairwell-log entries 12 months after resolution (RetentionTable rows
+  `house_photos`, `stairwell_log`). Requests stay as house history. Account erasure clears the user's own notes and
+  photos; the structured rows stay pointing at the tombstone. Self-service export lists the user's own requests (with
+  their note), "Arī mani skar" marks and log entries. Quotas: 5 requests and 5 log entries per user per day.
+
 ## Dependencies (A06)
 CI gates every push with `composer audit` (all packages, dev included) and `npm audit --omit=dev`; a red audit
 means no image is built. No `config.audit.ignore` entry exists: an advisory is fixed by updating the package.

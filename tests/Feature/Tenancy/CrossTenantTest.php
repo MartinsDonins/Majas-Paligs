@@ -69,6 +69,7 @@ function residentPaths(string $slug): array
             '{incident}' => test()->incidentA ?? '01jabcdefghjkmnpqrstvwxyz0', '{report}' => test()->reportA ?? '01jabcdefghjkmnpqrstvwxyz0', '{format}' => 'pdf',
             '{sighting}' => test()->sightingA ?? '01jabcdefghjkmnpqrstvwxyz0',
             '{announcement}' => test()->announcementA ?? '01jabcdefghjkmnpqrstvwxyz0', '{poll}' => test()->pollA ?? '01jabcdefghjkmnpqrstvwxyz0',
+            '{houseRequest}' => '01jabcdefghjkmnpqrstvwxyz0', '{type}' => 'requests', '{id}' => '01jabcdefghjkmnpqrstvwxyz0',
         ]))
         ->values()
         ->all();

@@ -114,6 +114,14 @@
 - 🆕 E-pasta sūtītājs (ES transakciju pakalpojums) + SPF/DKIM/DMARC `p=reject` sūtīšanas apakšdomēnam.
 - 🆕 Atslēgu (APP_KEY, PLATE_ENC_KEY, PLATE_INDEX_KEY, INVITE_KEY) bezsaistes glabāšana (escrow).
 
+## Kārta 5 — pieteikumi, kāpņu telpas žurnāls, ūdens zudumi
+- 🆕 Pārbaudīt ūdens lēmuma skaidrojumu (WATER-002): precīza MK 524 prasība un termiņš, kādus variantus piedāvā RNP,
+  aptuvenās skaitītāju cenas. Līdz tam teksts saka "pārbaudiet pārvaldnieka paziņojumā". Blocks: nothing (module off by default).
+- 🆕 Papildināt mājas privātuma paziņojumu / DPA ar pieteikumiem un kāpņu telpas žurnālu (GOV-013) pirms šo moduļu
+  ieslēgšanas dzīvā mājā. Blocks: switching on `requests` / `stairwell_log` in Pūces 51.
+- 🆕 Ievadīt ūdens zudumu skaitļus no pēdējiem RNP rēķiniem (mājas skaitītājs, dzīvokļu summa, zudumu summa) un
+  ieslēgt moduli `water`.
+
 ## Kārta 3 — MCP savienojums (docs/MCP.md, ADR 0008)
 - 🆕 Pēc 0.0.31 izvietošanas: `/admin/platform` → **MCP piekļuve** → izveidot tokenu (lasīšanai; rakstīšanai — ar
   termiņu ≤ 30 dienas), saglabāt to paroļu pārvaldniekā un datorā palaist
