@@ -35,6 +35,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Model;
 use Livewire\Component;
 
@@ -81,6 +82,17 @@ final class BuildingResource extends Resource
     public static function canEdit(Model $record): bool
     {
         return self::canViewAny();
+    }
+
+    /**
+     * Filament ≥ 5.12.1 checks the model policy BEFORE a `canEdit()` override (an override may only deny). BuildingPolicy
+     * ::update is the building panel's rule (building_admin inside the house's tenant context); this platform resource
+     * edits the house record outside any tenant context, so it answers for itself: platform_admin only (the panel also
+     * requires MFA, PlatformPanelProvider).
+     */
+    public static function getEditAuthorizationResponse(Model $record): Response
+    {
+        return self::canViewAny() ? Response::allow() : Response::deny();
     }
 
     public static function canDelete(Model $record): bool
