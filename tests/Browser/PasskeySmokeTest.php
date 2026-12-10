@@ -57,10 +57,18 @@ it('offers a passkey after an admin e-mail login, then signs in and opens the ho
     // page signs in and leaves /login before the button can be seen (that race made this test flaky); otherwise
     // the button does it.
     waitUntil($page, "location.pathname !== '/login' || (!!document.querySelector('[data-testid=\"passkey-button\"]') && document.querySelector('[data-testid=\"passkey-button\"]').offsetParent !== null)", 15);
+    // Give a running autofill login time to finish before tapping: the button starts a NEW ceremony whose challenge
+    // replaces the autofill one in the session, so an autofill answer that lands just after the tap fails, and its
+    // failed check uses up the button's challenge too (seen as an intermittent "neizdevās pārbaudīt" in R5). A real
+    // phone waits for the person to pick the passkey; only the virtual authenticator answers both at once.
     try {
-        $page->script("location.pathname === '/login' && document.querySelector('[data-testid=\"passkey-button\"]').click()");
-    } catch (Throwable) {
-        // The autofill login was already navigating away.
+        waitUntil($page, "location.pathname !== '/login'", 4);
+    } catch (RuntimeException) {
+        try {
+            $page->script("location.pathname === '/login' && document.querySelector('[data-testid=\"passkey-button\"]').click()");
+        } catch (Throwable) {
+            // The autofill login was already navigating away.
+        }
     }
     waitUntil($page, "location.pathname !== '/login'", 15);
     expect($page->script('location.pathname'))->not->toBe('/me/passkey');

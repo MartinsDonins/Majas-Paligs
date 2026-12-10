@@ -43,21 +43,25 @@
         <x-ui.banner variant="info" icon="clock">{{ __('heating.pending_read_only') }}</x-ui.banner>
     @endif
 
-    {{-- Stairwells: tabs + whole-building mini map --}}
-    <section class="stack" aria-labelledby="stairwells-h">
-        <h2 id="stairwells-h" class="sr-only">{{ __('heating.stairwells') }}</h2>
-        <div class="tabs-scroll" role="group" aria-label="{{ __('heating.stairwells') }}">
-            @foreach ($sections as $s)
-                <button type="button" wire:click="selectStairwell({{ $s->number }})" class="choice min-h-12 justify-center px-3 text-sm tnum"
-                        aria-pressed="{{ $s->number === $section->number ? 'true' : 'false' }}">
-                    {{ __('heating.stairwell_tab', ['n' => $s->number]) }}
-                </button>
-            @endforeach
-        </div>
-        @if ($mode === 'heating' && $sections->count() > 1)
-            <x-heating.mini-map :sections="$sections" :columns="$miniMap" :active="$section->number" />
-        @endif
-    </section>
+    {{-- Stairwells: ONE picker (UI-013). Heating: the whole-building mini map (tap a tile to zoom; it also shows each
+         stairwell's state). Outages, which have no mini map: tabs. A single stairwell needs no picker at all. --}}
+    @if ($sections->count() > 1)
+        <section class="stack" aria-labelledby="stairwells-h">
+            <h2 id="stairwells-h" class="sr-only">{{ __('heating.stairwells') }}</h2>
+            @if ($mode === 'heating')
+                <x-heating.mini-map :sections="$sections" :columns="$miniMap" :active="$section->number" />
+            @else
+                <div class="tabs-scroll" role="group" aria-label="{{ __('heating.stairwells') }}">
+                    @foreach ($sections as $s)
+                        <button type="button" wire:click="selectStairwell({{ $s->number }})" class="choice min-h-12 justify-center px-3 text-sm tnum"
+                                aria-pressed="{{ $s->number === $section->number ? 'true' : 'false' }}">
+                            {{ __('heating.stairwell_tab', ['n' => $s->number]) }}
+                        </button>
+                    @endforeach
+                </div>
+            @endif
+        </section>
+    @endif
 
     @if ($mode === 'heating')
         <div class="flex flex-wrap items-center gap-2">

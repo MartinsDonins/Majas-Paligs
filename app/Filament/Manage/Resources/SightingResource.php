@@ -62,6 +62,8 @@ final class SightingResource extends Resource
     {
         return $table
             ->defaultSort('seen_at', 'desc')
+            // R5 (UI-013): one card per row on a phone (label above value) instead of a table that scrolls sideways.
+            ->stackedOnMobile()
             ->modifyQueryUsing(fn (Builder $query) => $query->with('lot:id,name'))
             ->columns([
                 TextColumn::make('seen_at')->label(__('admin.parking.sighting.seen'))->dateTime('d.m.Y H:i', 'Europe/Riga')->sortable(),

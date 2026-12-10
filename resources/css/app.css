@@ -169,6 +169,10 @@
         transition: background-color var(--motion-fast) ease-out, border-color var(--motion-fast) ease-out;
     }
 
+    /* R5 (UI-013): an icon never shrinks when a long label wraps to two lines (the PIN way on the RU login page had a
+       half-size key next to "Войти с кодом квартиры и PIN (письмо в почтовом ящике)"). */
+    .btn > svg { flex-shrink: 0; }
+
     .btn:hover { border-color: var(--color-fg-muted); }
     .btn:disabled, .btn[aria-disabled="true"] { opacity: .55; cursor: not-allowed; }
 

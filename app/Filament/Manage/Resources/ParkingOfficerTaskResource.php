@@ -73,6 +73,8 @@ final class ParkingOfficerTaskResource extends Resource
     {
         return $table
             ->defaultSort('created_at', 'desc')
+            // R5 (UI-013): one card per row on a phone (label above value) instead of a table that scrolls sideways.
+            ->stackedOnMobile()
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['permit:id,number,apartment_id', 'permit.apartment:id,number', 'vehicle', 'vehicle.apartment:id,number']))
             ->columns([
                 TextColumn::make('kind')->label(__('admin.parking.task.kind'))->badge()
