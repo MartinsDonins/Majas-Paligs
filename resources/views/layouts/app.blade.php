@@ -3,10 +3,9 @@
     use App\Tenancy\CurrentBuilding;
     $building = CurrentBuilding::find();
     $showViewSwitch = \App\Support\ViewSwitch::canSwitch(auth()->user());
-    $settings = $building?->settings;
-    $showHeating = $settings !== null && ($settings->moduleEnabled('heating') || $settings->moduleEnabled('outages'));
-    // Stāvvieta only when modules.parking is ON and parking gate L2 holds (MVP-SPEC C.0).
-    $showParking = $building !== null && \App\Gdpr\ParkingGate::residentEnabled($building);
+    // Bottom bar: Sākums · up to two module slots (Stāvvieta → Ziņas → Siltums) · Vairāk; the rest is listed on Vairāk
+    // (App\Support\ResidentNav — five labels clip at 320–360 px in RU / with 200 % text).
+    $nav = $building !== null ? \App\Support\ResidentNav::for($building, $active) : null;
 @endphp
 {{-- Resident app shell (DESIGN-SYSTEM §4): sticky top bar, module-dependent bottom nav (3–4 items, labels always
      visible), offline banner, footer with version + privacy + "not an emergency channel". --}}
@@ -54,16 +53,12 @@
              bar floating across the middle of a long page (R4 design pass). --}}
         <nav class="app-nav fixed inset-x-0 bottom-0 z-30 border-t border-(--color-line) bg-(--color-surface)"
              style="padding-bottom: env(safe-area-inset-bottom)" aria-label="{{ __('nav.label') }}">
-            <ul class="mx-auto flex h-[var(--bottomnav-h)] max-w-[40rem] items-stretch justify-around px-2">
+            <ul class="mx-auto flex h-[var(--bottomnav-h)] max-w-[40rem] items-stretch justify-around px-1">
                 <x-ui.nav-item :href="route('building.home', $building)" icon="house" :label="__('nav.home')" :active="request()->routeIs('building.home')" />
-                @if ($showHeating)
-                    <x-ui.nav-item :href="$settings->moduleEnabled('heating') ? route('building.heating', $building) : route('building.water', $building)"
-                                   icon="thermometer" :label="__('nav.heating')" :active="$active === 'heating' || request()->routeIs('building.heating', 'building.water', 'building.incident')" />
-                @endif
-                @if ($showParking)
-                    <x-ui.nav-item :href="route('building.parking', $building)" icon="car" :label="__('nav.parking')" :active="$active === 'parking' || request()->routeIs('building.parking*')" />
-                @endif
-                <x-ui.nav-item :href="route('building.me', $building)" icon="ellipsis" :label="__('nav.more')" :active="request()->routeIs('building.me', 'building.elder')" />
+                @foreach ($nav['bar'] as $item)
+                    <x-ui.nav-item :href="$item['href']" :icon="$item['icon']" :label="$item['label']" :active="$item['active']" />
+                @endforeach
+                <x-ui.nav-item :href="route('building.me', $building)" icon="ellipsis" :label="__('nav.more')" :active="$nav['more_active']" />
             </ul>
         </nav>
     @endif

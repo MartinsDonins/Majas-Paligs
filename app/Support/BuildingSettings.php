@@ -15,14 +15,21 @@ use InvalidArgumentException;
  */
 final readonly class BuildingSettings
 {
-    public const MODULES = ['heating', 'outages', 'parking'];
+    public const MODULES = ['heating', 'outages', 'parking', 'announcements', 'calendar', 'polls', 'push'];
+
+    /**
+     * Round 5 communication modules (INFO-004 / INFO-006 / INFO-010 / UI-006). All default OFF: the house switches on
+     * what it finds useful (Iestatījumi → Moduļi). They process house data under the core DPA scope, so their writes
+     * (read receipts, votes) need gate L-core like every other house write; no DPA scope / notice module of their own.
+     */
+    public const COMMS_MODULES = ['announcements', 'calendar', 'polls', 'push'];
 
     public const DPA_SCOPES = ['core', 'heating', 'outages', 'parking', 'roster'];
 
     public const ENFORCEMENT_MODES = ['visible_permit', 'plate_list', 'both'];
 
     /**
-     * @param  array{heating: bool, outages: bool, parking: bool}  $modules
+     * @param  array{heating: bool, outages: bool, parking: bool, announcements: bool, calendar: bool, polls: bool, push: bool}  $modules
      * @param  array{name: ?string, contact: ?string, basis_ref: ?string}  $controller
      * @param  list<string>  $dpaScope
      * @param  array{user_day: int, user_plate_day: int, building_day: int, building_photos_day: int, building_photo_mb: int}  $sightingQuota
@@ -31,7 +38,7 @@ final readonly class BuildingSettings
      * @param  array{building_hour: int}  $pinLimits
      */
     public function __construct(
-        public array $modules = ['heating' => false, 'outages' => false, 'parking' => false],
+        public array $modules = ['heating' => false, 'outages' => false, 'parking' => false, 'announcements' => false, 'calendar' => false, 'polls' => false, 'push' => false],
         public string $parkingEnforcementMode = 'visible_permit',
         public ?string $parkingRulesAdoptedAt = null,
         public ?string $parkingAmnestyUntil = null,
@@ -189,6 +196,14 @@ final readonly class BuildingSettings
     public function moduleEnabled(string $module): bool
     {
         return (bool) ($this->modules[$module] ?? false);
+    }
+
+    /**
+     * At least one resident communication page (Ziņas) is switched on.
+     */
+    public function commsEnabled(): bool
+    {
+        return $this->moduleEnabled('announcements') || $this->moduleEnabled('calendar') || $this->moduleEnabled('polls');
     }
 
     public function pinPaused(?CarbonImmutable $now = null): bool

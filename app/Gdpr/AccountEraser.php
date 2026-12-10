@@ -9,12 +9,16 @@ use App\Casts\Bytea;
 use App\Enums\BuildingRoleType;
 use App\Enums\ExportStatus;
 use App\Enums\MembershipStatus;
+use App\Models\AnnouncementRead;
 use App\Models\ApartmentMembership;
 use App\Models\Building;
 use App\Models\BuildingRole;
 use App\Models\DataExport;
 use App\Models\LoginToken;
+use App\Models\NotificationPreference;
 use App\Models\Passkey;
+use App\Models\PollVote;
+use App\Models\PushSubscription;
 use App\Models\ResidentContact;
 use App\Models\TrustedDevice;
 use App\Models\User;
@@ -60,6 +64,11 @@ final class AccountEraser
 
                 BuildingRole::query()->where('user_id', $userId)->whereNull('revoked_at')->update(['revoked_at' => now()]);
 
+                // Round 5: read receipts are deleted (the counts drop by one); a poll answer stays the APARTMENT's
+                // answer but no longer points at me.
+                AnnouncementRead::query()->where('user_id', $userId)->delete();
+                PollVote::query()->where('voted_by_user_id', $userId)->update(['voted_by_user_id' => null]);
+
                 // Package C (C.5): own vehicles through the ONE removal path (bound main permits revoked with
                 // status_reason=account_deleted + officer task), then the apartment declarations this user made.
                 app(VehicleRemovalService::class)->removeAllDeclaredBy($userId);
@@ -72,6 +81,9 @@ final class AccountEraser
             // Sign-in factors of a tombstone: nothing may log into it any more (users rows are kept, so no cascade).
             Passkey::query()->where('authenticatable_id', $userId)->delete();
             TrustedDevice::query()->where('user_id', $userId)->delete();
+            // Round 5: Web Push subscriptions and preferences (platform account data).
+            PushSubscription::query()->where('user_id', $userId)->delete();
+            NotificationPreference::query()->where('user_id', $userId)->delete();
 
             foreach (DataExport::query()->where('user_id', $userId)->get() as $export) {
                 if ($export->path !== null) {

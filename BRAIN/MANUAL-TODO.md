@@ -120,3 +120,15 @@
   `claude mcp add --transport http kaimini https://kaimini.coredigify.com/mcp --header "Authorization: Bearer <token>"`.
   Pārbaude: Claude Code jautājums "Kāds ir Kaimiņos app_status?" (plānotājs "healthy", nav gaidošu migrāciju). Tokenu
   nekad nelīmēt čatā vai repozitorijā. Blocks: nothing (MCP-006).
+
+## Kārta 5 — saziņa (paziņojumu dēlis, kalendārs, aptaujas, Web Push)
+- 🆕 **VAPID atslēgas produkcijā:** `php artisan majas:vapid-keys` (konteinerā), ielikt `WEBPUSH_VAPID_PUBLIC_KEY`,
+  `WEBPUSH_VAPID_PRIVATE_KEY` un `WEBPUSH_VAPID_SUBJECT` (mailto: platformas adrese, ne personas) Coolify vidē un
+  privāto atslēgu noglabāt kopā ar pārējām (docs/SECURITY.md). Bez tām ziņas uz telefonu vienkārši ir izslēgtas.
+- 🆕 **Juridiskā pārbaude:** mājas privātuma paziņojumā un DPA pielikumā pievienot saziņas mērķus (paziņojumu
+  atvēršanas skaits, aptauju atbildes pa dzīvokļiem, telefonu adreses ziņām) un glabāšanas termiņus (RetentionTable
+  rindas `comms`). Līdz tam moduļi drīkst strādāt kā "core" daļa, bet teksts paziņojumā to vēl neapraksta.
+- 🆕 **Ieslēgt Pūces 51:** Iestatījumi → Saziņa — izvēlēties, kurus moduļus lietot; aizpildīt lapu «Jaunajiem
+  kaimiņiem» (pārvaldnieks, avārijas tālrunis, BIS soļi); ievadīt 2027-01-01 ūdens skaitītāju lēmuma termiņu kalendārā.
+- 🆕 **Krievu valodas pārbaude:** lang/comms/ru.json (dzimtās valodas runātājs).
+

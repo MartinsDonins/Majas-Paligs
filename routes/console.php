@@ -33,3 +33,7 @@ Schedule::command('prune:error-events')->dailyAt('05:05')->withoutOverlapping();
 
 // Round 3 — scheduler heartbeat for the MCP `app_status` tool.
 Schedule::command('ops:heartbeat')->everyMinute()->withoutOverlapping();
+
+// Round 5 — house communication: due pushes / calendar reminders / data minimisation (majas_app), optional digest.
+Schedule::command('comms:maintain')->everyFiveMinutes()->withoutOverlapping();
+Schedule::command('comms:digest')->dailyAt('16:00')->withoutOverlapping();

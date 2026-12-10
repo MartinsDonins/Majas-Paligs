@@ -60,6 +60,15 @@
     /* Guest-permit report: the thank-you card is calm, never success-green for the plate. */
     .lookup-result[data-result="noted"] .lookup-icon { color: var(--color-accent); }
 
+    /* Bottom bar label (owner 2026-12-10: Sākums · Stāvvieta · Ziņas · Vairāk must read in full at 320–390 px, LV + RU).
+       13 px like a platform tab bar, and — like iOS / Android tab bars — it stops growing at 16 px when the system text
+       is at 200 %: four words of up to 9 letters never fit 80 px at 28 px. The page text still scales; the full label
+       stays the link's accessible name, and truncation remains only as the last fallback. */
+    .app-nav-label {
+        font-size: min(0.8125rem, 16px);
+        letter-spacing: -0.005em;
+    }
+
     /* Section heading above a group of cards / rows. */
     .section-title {
         font-size: var(--text-sm);

@@ -79,6 +79,12 @@
         <livewire:heating.round-card />
     @endif
 
+    {{-- Round 5: house news (board, calendar, polls) — renders nothing while the house has none switched on; senior
+         mode keeps the simplified Home (DESIGN-SYSTEM §6.2), "Ziņas" stays in the bottom nav. --}}
+    @if ($houseOpen && ! $largeText)
+        <livewire:comms.home-card :key="'comms-home'" />
+    @endif
+
     {{-- Kept in large-text mode too (one row; elderly elders use large text — review fix). --}}
     @if ($isElder || $isAdmin)
         <section class="card stack" aria-labelledby="tools-h">

@@ -81,6 +81,105 @@ document.addEventListener('alpine:init', () => {
     const Alpine = window.Alpine;
 
     /**
+     * Web Push opt-in for THIS browser (UI-006, round 5). Never asks for permission on load: only the "Ieslēgt" button
+     * calls Notification.requestPermission(). The subscription JSON goes to Livewire as an ACTION ARGUMENT
+     * ($wire.subscribe(json, label, encoding)), never as a property. iOS needs the app on the home screen first.
+     * Usage: <div x-data="pushOptIn" data-vapid-key="…">
+     */
+    Alpine.data('pushOptIn', () => ({
+        state: 'checking',
+        busy: false,
+        failed: false,
+        get isChecking() { return this.state === 'checking'; },
+        get isUnsupported() { return this.state === 'unsupported'; },
+        get needsInstall() { return this.state === 'install'; },
+        get isDenied() { return this.state === 'denied'; },
+        get isOff() { return this.state === 'off'; },
+        get isOn() { return this.state === 'on'; },
+        async init() {
+            const ios = /iPad|iPhone|iPod/.test(navigator.userAgent);
+            const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+            // The service worker (which shows the messages) is registered on https only (see the bottom of this file).
+            if (window.location.protocol !== 'https:' || !('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+                this.state = ios && !standalone ? 'install' : 'unsupported';
+                return;
+            }
+            if (Notification.permission === 'denied') {
+                this.state = 'denied';
+                return;
+            }
+            const sub = await this.currentSubscription();
+            this.state = sub ? 'on' : 'off';
+        },
+        async registration() {
+            const ready = navigator.serviceWorker.ready;
+            const timeout = new Promise((resolve) => { setTimeout(() => resolve(null), 4000); });
+            return Promise.race([ready, timeout]);
+        },
+        async currentSubscription() {
+            try {
+                const reg = await this.registration();
+                return reg ? await reg.pushManager.getSubscription() : null;
+            } catch (e) {
+                return null;
+            }
+        },
+        keyBytes() {
+            const key = this.$el.dataset.vapidKey || '';
+            const padded = (key + '='.repeat((4 - (key.length % 4)) % 4)).replace(/-/g, '+').replace(/_/g, '/');
+            const raw = atob(padded);
+            return Uint8Array.from(raw, (c) => c.charCodeAt(0));
+        },
+        deviceLabel() {
+            const ua = navigator.userAgent;
+            const os = /Android/.test(ua) ? 'Android' : (/iPhone|iPad|iPod/.test(ua) ? 'iPhone' : (/Windows/.test(ua) ? 'Windows' : (/Mac OS/.test(ua) ? 'Mac' : (/Linux/.test(ua) ? 'Linux' : ''))));
+            const browser = /Edg\//.test(ua) ? 'Edge' : (/Firefox\//.test(ua) ? 'Firefox' : (/Chrome\//.test(ua) ? 'Chrome' : (/Safari\//.test(ua) ? 'Safari' : '')));
+            return [os, browser].filter(Boolean).join(' ') || null;
+        },
+        async enable() {
+            this.busy = true;
+            this.failed = false;
+            try {
+                const permission = await Notification.requestPermission();
+                if (permission !== 'granted') {
+                    this.state = permission === 'denied' ? 'denied' : 'off';
+                    return;
+                }
+                const reg = await this.registration();
+                if (!reg) {
+                    this.failed = true;
+                    return;
+                }
+                const sub = (await reg.pushManager.getSubscription())
+                    || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: this.keyBytes() });
+                const encodings = PushManager.supportedContentEncodings || ['aesgcm'];
+                const encoding = encodings.includes('aes128gcm') ? 'aes128gcm' : 'aesgcm';
+                await this.$wire.subscribe(sub.toJSON(), this.deviceLabel(), encoding);
+                this.state = 'on';
+            } catch (e) {
+                this.failed = true;
+            } finally {
+                this.busy = false;
+            }
+        },
+        async disable() {
+            this.busy = true;
+            try {
+                const sub = await this.currentSubscription();
+                if (sub) {
+                    await this.$wire.unsubscribe(sub.endpoint);
+                    await sub.unsubscribe();
+                }
+                this.state = 'off';
+            } catch (e) {
+                this.failed = true;
+            } finally {
+                this.busy = false;
+            }
+        },
+    }));
+
+    /**
      * Copies a secret from the URL FRAGMENT (#c=CODE or #t=TOKEN) into a form field and immediately clears the
      * fragment from the address bar and history. The value never reaches the server in a URL. Without a fragment,
      * a value kept across the LV/RU toggle (data-locale-keep, see above) is restored instead.

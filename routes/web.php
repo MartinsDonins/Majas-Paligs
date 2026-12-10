@@ -32,6 +32,13 @@ use App\Livewire\Auth\PinLogin;
 use App\Livewire\Auth\ResetPassword;
 use App\Livewire\Auth\SetNewPin;
 use App\Livewire\Auth\StepUp;
+use App\Livewire\Comms\AnnouncementDetail;
+use App\Livewire\Comms\Board as CommsBoard;
+use App\Livewire\Comms\Calendar as CommsCalendar;
+use App\Livewire\Comms\NotificationSettings;
+use App\Livewire\Comms\PollDetail;
+use App\Livewire\Comms\Polls as CommsPolls;
+use App\Livewire\Comms\Welcome as CommsWelcome;
 use App\Livewire\Elder\Panel as ElderPanel;
 use App\Livewire\Heating\Grid as HeatingGrid;
 use App\Livewire\Home\Dashboard;
@@ -183,6 +190,21 @@ Route::prefix('/b/{building:slug}')
             Route::get('/parking/sighting', SightingSheet::class)->name('building.parking.sighting');
             Route::get('/parking/progress', CampaignProgress::class)->name('building.parking.progress');
         });
+        // ---- Round 5: house communication (INFO-004 / INFO-002 / INFO-006 / INFO-010 / UI-006). Each page needs its
+        // module ON (EnsureModule: 404 + "why closed" for members); the push settings page any comms module. ----
+        Route::get('/info', CommsBoard::class)->middleware('module:announcements')->name('building.info');
+        Route::get('/info/welcome', CommsWelcome::class)->middleware('module:announcements')->name('building.info.welcome');
+        Route::get('/info/{announcement}', AnnouncementDetail::class)->middleware('module:announcements')
+            ->where('announcement', '[0-9a-z]{26}')
+            ->name('building.info.show');
+        Route::get('/calendar', CommsCalendar::class)->middleware('module:calendar')->name('building.calendar');
+        Route::get('/polls', CommsPolls::class)->middleware('module:polls')->name('building.polls');
+        Route::get('/polls/{poll}', PollDetail::class)->middleware('module:polls')
+            ->where('poll', '[0-9a-z]{26}')
+            ->name('building.polls.show');
+        Route::get('/notifications', NotificationSettings::class)->middleware('module:push,announcements,calendar,polls')
+            ->name('building.notifications');
+
         // Staff files (gate L1 is checked by the policies inside): photo 5-min signed, export 10-min signed + step-up.
         Route::get('/files/sightings/{sighting}/photo', SightingPhotoController::class)
             ->middleware(['role:parking_officer,building_admin', 'step-up', 'signed'])

@@ -4,6 +4,7 @@ Format: `[ICON] TYPE-NR: Latvian title` — description in English.
 Specs: `BRAIN/docs/MVP-SPEC.md` (packages A/B/C), `BRAIN/docs/DESIGN-SYSTEM.md`, `BRAIN/docs/BUSINESS.md`.
 
 Custom types:
+- **INFO** also covers round 5 house communication (board, calendar, polls); push lives under **UI**.
 - **SERIES** — building series catalogue & generator.
 - **HEAT** — heating map, riser reporting, outages.
 - **PARK** — parking registry.
@@ -287,10 +288,13 @@ integrator bumps VERSION. Screenshots before / after: `storage/app/prodlike/r4-s
 - 🆕 MGR-001: Pārvaldnieka portāls — manager_viewer role, read / acknowledge / status / reply, per-data-type sharing switches, e-mail/Telegram digest.
 - 🆕 MGR-002: Pieteikumu skaitītājs — incidents kinds lift/lights/door_lock/other, "Man arī" + manager ref no., status New/Seen/Assigned/Done/Rejected.
 - 🆕 INFO-001: Kopības lēmumu reģistrs — decisions with date, method, result, BIS/protocol link.
-- 🆕 INFO-002: "Jaunais kaimiņš" un mājas ceļvedis — welcome pack (manager contact, emergency numbers, parking rules, BIS steps LV/RU, basement FAQ).
+- ✅ 📋 INFO-002: "Jaunais kaimiņš" un mājas ceļvedis - COMPLETED (round 5, branch r5-comms) — "Jaunajiem kaimiņiem" page = the one `announcements` row of kind `welcome` per house (partial UNIQUE, house-wide CHECK), LV + RU written by building_admin in Filament (Paziņojumi → "Jaunajiem kaimiņiem", prefilled template: manager, emergency phone, how to report, stairwell elders, parking, BIS, basement), plus fixed app facts (board, outages, never write door codes, BIS is the official vote); `/b/{slug}/info/welcome`, linked on top of the board.
+- ✅ 🌐 INFO-010: Aptaujas (neoficiālas) - COMPLETED (round 5, branch r5-comms) — `polls` + `poll_options` (2–8 LV + RU, frozen after the first answer) + `poll_votes` (UNIQUE poll + apartment, option FK bound to the same poll), PollPolicy::vote (approved owner / tenant / family of an apartment in scope, poll open, gate L-core, module on), changeable by any member of the apartment while open, results as counts (after the apartment answered, when closed, for staff), always labelled "Nav oficiāls balsojums — oficiāli balso BIS", voters un-linked 30 d after the end, Filament PollResource (results modal, early close), module `polls`. Tests: Feature/Comms/PollTest.
+- 🆕 🔍 INFO-010.1: Saziņas moduļu juridiskais teksts — add the communication purposes and the `comms` RetentionTable rows to the building notice / DPA annex masters (legal review, MANUAL-TODO), then render them in notices.
+- 🆕 🔧 INFO-010.2: MCP rīki saziņai — `set_building_setting` whitelist for the new modules + a read-only `comms_summary` tool (counts only).
 - 🆕 INFO-003: BIS reģistrācijas pašpārbaude — owner self-reported yes/no (BIS registered, e-mail present), per-stairwell aggregate, vote deadline reminders.
-- 🆕 INFO-004: Paziņojumu dēlis — announcements by elder/admin, LV/RU, door-code pattern warning.
-- 🆕 UI-006: Web Push un e-pasta kopsavilkumi — opt-in after first report; iOS only for installed PWA.
+- ✅ 🌐 INFO-004: Paziņojumu dēlis - COMPLETED (round 5, branch r5-comms) — `announcements` (ULID, category outage / meeting / parking / general, scope house or one stairwell via composite FK, LV + RU, pin, publish now / later / draft, expiry, "send to phones"), AnnouncementPolicy (admin any scope, elder own stairwell), AnnouncementService (TextLinter: door codes + http links refused; audit ids only), `/b/{slug}/info` board (pinned first, "Jauns" mark, visible to pending newcomers too) + detail, read receipts as COUNTS only (`announcement_reads`, residents only, archived to a number 90 d after expiry), Home card, "Ziņas" bottom-nav item, Filament AnnouncementResource, module `announcements` (default off, LV/RU help). Tests: Feature/Comms/AnnouncementTest.
+- ✅ 📱 UI-006: Web Push un e-pasta kopsavilkumi - COMPLETED (round 5, branch r5-comms) — minishlink/web-push ^11.0.1 (maintained, PHP ≥ 8.2, framework-agnostic; VAPID from env, `majas:vapid-keys`), `push_subscriptions` (APP_KEY ciphertext + endpoint hash, max 5 per person) + `notification_preferences` (categories, quiet hours, digest), "Ziņas telefonā" page `/b/{slug}/notifications` (explicit button, never a prompt on load; iOS install hint; categories off by default), SendHousePush (TenantAware fan-out to approved members of the scope who opted in) → SendUserPush (quiet-hours delay, 404/410 delete), payload = house name + fixed category sentence + path (no personal data, no staff text), SSRF allow-list of push hosts, service-worker handlers `public/sw-push.js` (Workbox importScripts), optional daily `comms:digest` e-mail, module `push`. Tests: Feature/Comms/PushTest, WebPushSenderTest (real minishlink encryption + VAPID against a Guzzle MockHandler), DigestTest, CommsGdprTest, AdminResourcesTest; Browser/CommsSmokeTest (one case per module + RU). Docs: docs/SECURITY.md, .env.example, compose.prod.yaml, PRODLIKE.md.
 - 🆕 UI-007: Papīra anketa un ledusskapja kartīte — printable A4 form for elder entry, A5 cheat card.
 - 🆕 DOC-004: Kameru vadlīnijas LV/RU — EDPB 3/2019 + DVI practice, template decision text; no camera features.
 - 🆕 ADMIN-002: Stāva kapteiņa loma — floor-captain (per floor/column) volunteer role with limited powers.
@@ -310,7 +314,7 @@ integrator bumps VERSION. Screenshots before / after: `storage/app/prodlike/r4-s
 ## Fāze 4 — Papildu
 - 🆕 INFO-005: Sapulču organizators — agenda, proxy templates, shares/quorum calculator, protocol LV/RU (forms only, never binding).
 - 🆕 HEAT-011: Siltummezgla žurnāls — manager-entered supply/return °C correlated with reports.
-- 🆕 INFO-006: Plānoto darbu kalendārs — riser flushing, heating season, lift service notices.
+- ✅ 🌐 INFO-006: Plānoto darbu kalendārs - COMPLETED (round 5, pulled forward from phase 4, branch r5-comms) — `house_events` (water / heating / lift / electricity outages, meeting, BIS vote deadline with https link, maintenance visit, other; house or stairwell; optional reminder 1 h / 1 d / 2 d / 7 d → one push via `comms:maintain`, never a late burst), `/b/{slug}/calendar` (list by day + last 30 days), next entries on Home, Filament HouseEventResource (cancel, never delete), module `calendar`. Tests: Feature/Comms/CalendarTest.
 - 🆕 HEAT-012: Stāvadu noslēgšanas kartītes un atslēgu reģistrs — elder-only valve locations and key holders; emergency fridge card.
 - 🆕 INFO-007: Zemes dosjē — parcels, documents, request templates (document tracking, not legal advice).
 - 🆕 INFO-008: Renovācijas izmaksu palīgs — BIS 602 typical-project €/m² + MK Nr. 880 support.

@@ -10,10 +10,13 @@ use App\Enums\MembershipStatus;
 use App\Enums\ParkingExportFormat;
 use App\Enums\ParkingExportKind;
 use App\Livewire\Home\Dashboard;
+use App\Models\Announcement;
+use App\Models\AnnouncementRead;
 use App\Models\ApartmentParkingDeclaration;
 use App\Models\BuildingPrivacyNotice;
 use App\Models\ColumnStatus;
 use App\Models\HeatingReport;
+use App\Models\HouseEvent;
 use App\Models\ImportMappingPreset;
 use App\Models\ImportRun;
 use App\Models\Incident;
@@ -26,6 +29,9 @@ use App\Models\Permit;
 use App\Models\PermitPlateObservation;
 use App\Models\PlateLookup;
 use App\Models\PlateSightingStat;
+use App\Models\Poll;
+use App\Models\PollOption;
+use App\Models\PollVote;
 use App\Models\PrivacyNoticeVersion;
 use App\Models\RiserCheck;
 use App\Models\RiserDispute;
@@ -62,6 +68,7 @@ function residentPaths(string $slug): array
             '{building:slug}' => $slug, '{building}' => $slug, '{batch}' => '01JABCDEFGHJKMNPQRSTVWXYZ0', '{export}' => '01JABCDEFGHJKMNPQRSTVWXYZ0',
             '{incident}' => test()->incidentA ?? '01jabcdefghjkmnpqrstvwxyz0', '{report}' => test()->reportA ?? '01jabcdefghjkmnpqrstvwxyz0', '{format}' => 'pdf',
             '{sighting}' => test()->sightingA ?? '01jabcdefghjkmnpqrstvwxyz0',
+            '{announcement}' => test()->announcementA ?? '01jabcdefghjkmnpqrstvwxyz0', '{poll}' => test()->pollA ?? '01jabcdefghjkmnpqrstvwxyz0',
         ]))
         ->values()
         ->all();
@@ -101,6 +108,13 @@ beforeEach(function (): void {
     $this->sightingA = inBuilding($this->a, fn () => Sighting::query()->value('id'));
     $this->exportA = inBuilding($this->a, fn () => app(ParkingExportService::class)->request($adminA, ParkingExportKind::Manager, ParkingExportFormat::Csv))->id;
 
+    // Round 5 rows of building A (communication modules on in both houses): an announcement and a poll.
+    foreach ([$this->a, $this->b] as $b) {
+        $b->forceFill(['settings' => $b->settings->with(['modules' => ['announcements' => true, 'calendar' => true, 'polls' => true, 'push' => true]])])->save();
+    }
+    $this->announcementA = postAnnouncement($this->a, $adminA)->id;
+    $this->pollA = makePoll($this->a, $adminA)->id;
+
     $this->memberOfB = makeUser('member-b@example.test');
     member($this->memberOfB, $this->b, 1);
     $this->adminOfB = makeUser('admin-b@example.test');
@@ -112,7 +126,9 @@ it('covers every resident route', function (): void {
     expect(residentPaths('ct-a'))->toContain('/b/ct-a', '/b/ct-a/me', '/b/ct-a/help', '/b/ct-a/heating', '/b/ct-a/water',
         '/b/ct-a/incidents/'.$this->incidentA, '/b/ct-a/reports/'.$this->reportA.'.pdf',
         '/b/ct-a/parking', '/b/ct-a/parking/mine', '/b/ct-a/parking/declare', '/b/ct-a/parking/sighting', '/b/ct-a/parking/progress',
-        '/b/ct-a/files/sightings/'.$this->sightingA.'/photo', '/b/ct-a/files/parking-sign');
+        '/b/ct-a/files/sightings/'.$this->sightingA.'/photo', '/b/ct-a/files/parking-sign',
+        '/b/ct-a/info', '/b/ct-a/info/welcome', '/b/ct-a/info/'.$this->announcementA, '/b/ct-a/calendar', '/b/ct-a/polls',
+        '/b/ct-a/polls/'.$this->pollA, '/b/ct-a/notifications');
 });
 
 it('keeps building A heating / outage rows unreachable from building B (scope → 404)', function (): void {
@@ -164,6 +180,18 @@ it('returns 404 for a non-member on every /b/{A} route, identical to an unknown 
         $this->actingAs($user)->get($path)->assertNotFound();
     }
 })->with(['member of B', 'admin + elder of B']);
+
+it('keeps building A communication rows unreachable from building B (scope → 404, fail-closed without context)', function (): void {
+    $this->actingAs($this->memberOfB)->get('/b/ct-b/info/'.$this->announcementA)->assertNotFound();
+    $this->actingAs($this->memberOfB)->get('/b/ct-b/polls/'.$this->pollA)->assertNotFound();
+
+    foreach ([Announcement::class, AnnouncementRead::class, HouseEvent::class, Poll::class,
+        PollOption::class, PollVote::class] as $model) {
+        expect(fn () => $model::query()->count())->toThrow(MissingBuildingContext::class);
+    }
+    expect(inBuilding($this->b, fn () => Announcement::query()->whereKey($this->announcementA)->exists()))->toBeFalse()
+        ->and(inBuilding($this->b, fn () => Poll::query()->whereKey($this->pollA)->exists()))->toBeFalse();
+});
 
 it('runs no tenant query other than the user’s own membership/role lookup before the 404', function (): void {
     DB::enableQueryLog();

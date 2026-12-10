@@ -96,6 +96,10 @@ final class BuildingSettingsPage extends Page
             'module_heating' => $s->modules['heating'],
             'module_outages' => $s->modules['outages'],
             'module_parking' => $s->modules['parking'],
+            'module_announcements' => $s->modules['announcements'],
+            'module_calendar' => $s->modules['calendar'],
+            'module_polls' => $s->modules['polls'],
+            'module_push' => $s->modules['push'],
             'parking_enforcement_mode' => $s->parkingEnforcementMode,
             'parking_rules_adopted_at' => $s->parkingRulesAdoptedAt,
             'parking_amnesty_until' => $s->parkingAmnestyUntil,
@@ -145,6 +149,20 @@ final class BuildingSettingsPage extends Page
                         Toggle::make('module_parking')->label(__('enum.module.parking'))
                             ->helperText(__('admin.settings.parking_module_help')),
                     ]),
+                // Round 5 — communication (Ziņas): every module explained in LV / RU; all default OFF.
+                Section::make(__('comms.settings.title'))
+                    ->description(__('comms.settings.help'))
+                    ->columns(2)
+                    ->schema([
+                        Toggle::make('module_announcements')->label(__('enum.module.announcements'))
+                            ->helperText(__('comms.settings.announcements_help')),
+                        Toggle::make('module_calendar')->label(__('enum.module.calendar'))
+                            ->helperText(__('comms.settings.calendar_help')),
+                        Toggle::make('module_polls')->label(__('enum.module.polls'))
+                            ->helperText(__('comms.settings.polls_help')),
+                        Toggle::make('module_push')->label(__('enum.module.push'))
+                            ->helperText(__('comms.settings.push_help')),
+                    ]),
                 Section::make(__('admin.settings.parking'))
                     ->description(__('admin.settings.parking_help'))
                     ->columns(3)
@@ -193,6 +211,10 @@ final class BuildingSettingsPage extends Page
                     'heating' => (bool) ($data['module_heating'] ?? false),
                     'outages' => (bool) ($data['module_outages'] ?? false),
                     'parking' => (bool) ($data['module_parking'] ?? $building->settings->modules['parking']),
+                    'announcements' => (bool) ($data['module_announcements'] ?? false),
+                    'calendar' => (bool) ($data['module_calendar'] ?? false),
+                    'polls' => (bool) ($data['module_polls'] ?? false),
+                    'push' => (bool) ($data['module_push'] ?? false),
                 ],
                 'parking_enforcement_mode' => $data['parking_enforcement_mode'] ?? 'visible_permit',
                 'parking_rules_adopted_at' => $data['parking_rules_adopted_at'] ?? null,

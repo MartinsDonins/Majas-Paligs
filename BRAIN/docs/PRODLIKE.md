@@ -169,3 +169,8 @@ scripts/prodlike/dc.sh exec redis sh -c 'redis-cli -a "$REDIS_PASSWORD" --no-aut
   Never put the PEM under the repo: `up.sh --worktree` sends the whole working tree (including `storage/app`) as the
   build context.
 - Never load data from `DOC/` into this stack. It holds residents' personal data. Use only synthetic `@example.test` users.
+- **Web Push (round 5, UI-006):** prodlike starts without VAPID keys, so push is switched off (the "Ziņas telefonā" page
+  says so). To try it: `scripts/prodlike/dc.sh exec -T web php artisan majas:vapid-keys`, append the two
+  `WEBPUSH_VAPID_*` lines plus `WEBPUSH_VAPID_SUBJECT=mailto:platform@example.test` to `storage/app/prodlike/prodlike.env`,
+  run `scripts/prodlike/up.sh --no-build`, switch the house's "Ziņas telefonā" module on (Iestatījumi → Saziņa). A real
+  Chromium subscribes only to FCM, so delivery needs internet access from the worker container.

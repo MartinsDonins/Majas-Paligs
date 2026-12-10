@@ -12,6 +12,7 @@ Baseline: OWASP Top 10 (2025) + GDPR. Architecture context: `BRAIN/PLANNING.md` 
 | `PLATE_INDEX_KEY` | per-building HKDF → HMAC blind index (Package C) | shared with any other purpose |
 | `CONTACT_ENC_KEY` (+ `CONTACT_ENC_KEY_PREVIOUS`) | XChaCha20-Poly1305 roster ciphertext (name, phones, e-mail, comment; AD binds building + table + row + field) and the sealed roster import files (round 2, SEC-011) | shared with the plate keys or any other purpose (ProductionGuard refuses reuse) |
 | `CONTACT_INDEX_KEY` | per-building, per-field HKDF → HMAC blind index of roster phones / e-mails | shared with any other purpose |
+| `WEBPUSH_VAPID_PRIVATE_KEY` (+ `_PUBLIC_KEY`, `_SUBJECT`) | signs Web Push requests to the browsers' push services (round 5, UI-006); optional — empty = push off | shared with any other purpose; rotated casually (every subscription dies) |
 
 - Generate: `php artisan majas:keys` (prints) or `--write` (fills empty values in a local `.env` only).
 - Production values live only in Coolify environment variables, never in git.
@@ -126,6 +127,45 @@ Round 4 parking (owner request 2026-12-09, PARK-014…PARK-017):
   - 60 calls per minute per token;
   - 30 writes per hour per token.
 - `app_status` reads the operator error log only through `ErrorLogReader` (see "Error log" below).
+
+## House communication and Web Push (round 5, INFO-002/004/006/010, UI-006)
+- **Modules** `announcements`, `calendar`, `polls`, `push` in `buildings.settings.modules`, all default OFF (Iestatījumi →
+  Saziņa, building_admin). Resident pages answer 404 + "why closed" while off (`module:`). The data is house data under
+  the core DPA scope; every write that involves a resident (read receipt, poll answer) needs gate **L-core** (model
+  guards on `AnnouncementRead` / `PollVote` + `PollPolicy::vote`). **Open:** the building notice / DPA wording for these
+  purposes is not in the document masters yet (legal review, MANUAL-TODO); `RetentionTable` lists the periods under the
+  module tag `comms`, which a notice / DPA rendered for its modules does not include until then (only a draft of a house
+  without any DPA scope lists every row).
+- **Who writes:** building_admin for the whole house or any stairwell; section_elder only for their own stairwell
+  (policies `createFor`, Filament scope options, service re-check). Residents write nothing but their apartment's poll
+  answer. Every staff write is audited (`announcement.*`, `house_event.*`, `poll.*`) with ids, category and scope only —
+  never the text.
+- **Texts** are plain text (Blade-escaped, no HTML, no Markdown). `TextLinter` refuses (stricter than INFO-004's
+  "warning", no override) door-code patterns ("kods 1234",
+  "код домофона", "#1234") and `http://` links in LV and RU; calendar links must be `https://`.
+- **Counts only:** read receipts (`announcement_reads`, one row per person) are rendered only as a number to staff;
+  poll results are counts per option; no screen, export or Filament list names a reader or a voter. 90 days after an
+  announcement expired its rows collapse into `announcements.reads_archived`; 30 days after a poll ended
+  `poll_votes.voted_by_user_id` is set to NULL (the apartment's answer stays). Both by `comms:maintain` (every 5 min,
+  majas_app). Erasure deletes the person's read rows and un-links their answers; the export lists both.
+- **Web Push** (minishlink/web-push ^11, RFC 8291 aes128gcm + VAPID RFC 8292). Keys `WEBPUSH_VAPID_PUBLIC_KEY` /
+  `WEBPUSH_VAPID_PRIVATE_KEY` / `WEBPUSH_VAPID_SUBJECT` (`php artisan majas:vapid-keys`), Coolify env only; escrow the
+  private key with the other keys. Missing or malformed keys = push OFF everywhere (no crash, nothing queued). A new key
+  pair invalidates every browser subscription (people switch notifications on again).
+  - **Opt-in only:** the browser permission is asked only by the "Ieslēgt" button; every category is off until the
+    person picks it (the first subscription pre-selects "Atslēgumi"); quiet hours delay the job to their end.
+  - **Payload = no personal data:** house name + a fixed per-category sentence in the recipient's language + a
+    same-origin path + a tag. Never the announcement title or body (staff text may contain anything). The service
+    worker (`public/sw-push.js`) shows only those fields and opens only same-origin paths.
+  - **Subscriptions** (`push_subscriptions`, platform account data like passkeys): endpoint, p256dh and auth only as
+    APP_KEY ciphertext + a SHA-256 endpoint hash (one row per browser, max 5 per person). They arrive as a Livewire
+    ACTION ARGUMENT (never a property / snapshot). Deleted on 404/410, after 10 failures in a row, on "Izslēgt", on
+    "Noņemt" and on erasure; the export lists device label + dates only.
+  - **SSRF guard:** the server POSTs to a URL the browser supplied, so `PushEndpointPolicy` accepts only `https://` on
+    port 443 without credentials to the allow-listed push hosts (`config/webpush.php`: FCM, Mozilla autopush, Apple,
+    WNS), checked at subscribe time and again before every send; Guzzle runs with redirects off and a 10 s timeout.
+    Nothing about an endpoint, key or push-service response is logged; only the result enum leaves the sender.
+- **E-mail digest** (`comms:digest`, daily): opt-in per person, only to a verified address, house texts only.
 
 ## Tenancy (A01)
 Fail-closed row-level tenancy, composite FKs, allow-listed context setters and scope lifts — see

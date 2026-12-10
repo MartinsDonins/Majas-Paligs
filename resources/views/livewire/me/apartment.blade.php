@@ -23,6 +23,23 @@
         @endif
     @endif
 
+    {{-- Module pages that did not fit in the bottom bar (App\Support\ResidentNav: two module slots). --}}
+    @php($navOverflow = \App\Support\ResidentNav::for($building)['overflow'])
+    @if ($navOverflow !== [])
+        <section class="card stack" aria-labelledby="more-sections-h" data-testid="more-sections">
+            <h2 id="more-sections-h" class="text-lg">{{ __('nav.more_sections') }}</h2>
+            @foreach ($navOverflow as $item)
+                <a href="{{ $item['href'] }}" class="list-row no-underline text-(--color-fg)" data-testid="more-section-{{ $item['key'] }}">
+                    <span class="flex items-center gap-3">
+                        <x-dynamic-component :component="'lucide-'.$item['icon']" class="size-6 text-(--color-accent)" aria-hidden="true" />
+                        <span class="font-semibold">{{ $item['label'] }}</span>
+                    </span>
+                    <x-lucide-chevron-right class="size-5" aria-hidden="true" />
+                </a>
+            @endforeach
+        </section>
+    @endif
+
     @if ($isHelper || $canManage)
         <section class="card stack" aria-labelledby="tools-me-h">
             <h2 id="tools-me-h" class="text-lg">{{ __('home.tools.title') }}</h2>
@@ -100,6 +117,17 @@
             </div>
         @endif
     </section>
+
+    {{-- Round 5: Web Push / e-mail digest settings ("Ziņas telefonā") when the house uses communication. --}}
+    @if ($building->settings->commsEnabled() || $building->settings->moduleEnabled('push'))
+        <a href="{{ route('building.notifications', $building) }}" class="card list-row no-underline text-(--color-fg)" data-testid="me-notifications">
+            <span class="flex items-center gap-3">
+                <x-lucide-bell class="size-6 text-(--color-accent)" aria-hidden="true" />
+                <span class="font-semibold">{{ __('comms.settings_page.title') }}</span>
+            </span>
+            <x-lucide-chevron-right class="size-5" aria-hidden="true" />
+        </a>
+    @endif
 
     <section class="card stack" aria-labelledby="view-h">
         <h2 id="view-h" class="text-lg">{{ __('me.display.title') }}</h2>

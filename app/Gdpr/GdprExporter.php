@@ -8,6 +8,7 @@ use App\Casts\Bytea;
 use App\Enums\ExportStatus;
 use App\Enums\LookupReason;
 use App\Enums\ObservationSource;
+use App\Models\AnnouncementRead;
 use App\Models\Apartment;
 use App\Models\ApartmentMembership;
 use App\Models\Building;
@@ -15,10 +16,13 @@ use App\Models\BuildingRole;
 use App\Models\DataExport;
 use App\Models\HeatingReport;
 use App\Models\IncidentConfirmation;
+use App\Models\NotificationPreference;
 use App\Models\Passkey;
 use App\Models\Permit;
 use App\Models\PermitPlateObservation;
 use App\Models\PlateLookup;
+use App\Models\PollVote;
+use App\Models\PushSubscription;
 use App\Models\ResidentContact;
 use App\Models\Section;
 use App\Models\Sighting;
@@ -160,6 +164,19 @@ final class GdprExporter implements ShouldBeEncrypted, ShouldQueue
                 // Round 2 (ROUND2-SPEC §5.5): the house's roster rows about me — linked to my account or carrying my
                 // e-mail (blind index) — decrypted, whatever the state of gate L-R (an Art. 15 right never waits).
                 'roster_contacts' => self::rosterContacts($user),
+                // Round 5 (house communication): which announcements I opened (the house sees only a count) and the
+                // answers of my apartment that I gave in polls (kept until 30 days after the poll ended).
+                'announcements_opened' => AnnouncementRead::query()->where('user_id', $user->id)->with('announcement:id,title')
+                    ->orderBy('read_at')->get()->map(static fn (AnnouncementRead $r): array => [
+                        'announcement' => $r->announcement !== null ? (string) $r->announcement->getTranslation('title', $user->preferredLocale()) : null,
+                        'opened_at' => $r->read_at->toIso8601String(),
+                    ])->values()->all(),
+                'poll_answers' => PollVote::query()->where('voted_by_user_id', $user->id)->with(['poll:id,question', 'option:id,label'])
+                    ->orderBy('updated_at')->get()->map(static fn (PollVote $v): array => [
+                        'poll' => $v->poll !== null ? (string) $v->poll->getTranslation('question', $user->preferredLocale()) : null,
+                        'answer' => $v->option !== null ? (string) $v->option->getTranslation('label', $user->preferredLocale()) : null,
+                        'answered_at' => $v->updated_at->toIso8601String(),
+                    ])->values()->all(),
                 'sightings_reported' => Sighting::query()->where('reporter_user_id', $user->id)->with('lot:id,name')->orderBy('seen_at')->get()
                     ->map(static fn (Sighting $s): array => [
                         'plate' => app(SightingService::class)->plateOf($s),
@@ -202,6 +219,18 @@ final class GdprExporter implements ShouldBeEncrypted, ShouldQueue
                     'created_at' => $p->created_at?->toIso8601String(),
                     'last_used_at' => $p->last_used_at?->toIso8601String(),
                 ])->values()->all(),
+                // Round 5: Web Push devices (label + dates; the endpoint and keys are technical secrets of the browser)
+                // and what I asked to receive.
+                'push_devices' => PushSubscription::query()->where('user_id', $user->id)->orderBy('id')->get()->map(static fn (PushSubscription $s): array => [
+                    'device' => $s->device_label,
+                    'created_at' => $s->created_at->toIso8601String(),
+                    'last_delivered_at' => $s->last_success_at?->toIso8601String(),
+                ])->values()->all(),
+                'notification_preferences' => ($prefs = NotificationPreference::query()->find($user->id)) !== null ? [
+                    'categories' => $prefs->categories,
+                    'quiet_hours' => $prefs->quiet_from !== null ? sprintf('%02d:%02d–%02d:%02d', intdiv($prefs->quiet_from, 60), $prefs->quiet_from % 60, intdiv((int) $prefs->quiet_to, 60), (int) $prefs->quiet_to % 60) : null,
+                    'email_digest' => $prefs->email_digest,
+                ] : null,
                 'trusted_devices' => TrustedDevice::query()->validFor($user)->orderBy('id')->get()->map(static fn (TrustedDevice $d): array => [
                     'device' => $d->label,
                     'created_at' => $d->created_at?->toIso8601String(),

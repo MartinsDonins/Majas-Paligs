@@ -27,6 +27,8 @@ export default defineConfig({
                 // The worker is served from /sw.js (root scope): precache URLs must point into /build/.
                 modifyURLPrefix: { '': '/build/' },
                 inlineWorkboxRuntime: true,
+                // Web Push (UI-006): `push` + `notificationclick` handlers live in a static, same-origin file.
+                importScripts: ['/sw-push.js'],
                 navigateFallback: null,
                 cleanupOutdatedCaches: true,
                 runtimeCaching: [

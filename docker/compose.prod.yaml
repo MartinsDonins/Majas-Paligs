@@ -5,7 +5,8 @@
 #   scheduler → DB_* + DB_RETENTION_* (prune commands only)
 # Shared env (set in Coolify): APP_KEY, APP_PREVIOUS_KEYS, APP_URL, INVITE_KEY, PLATE_ENC_KEY, PLATE_INDEX_KEY,
 # CONTACT_ENC_KEY, CONTACT_INDEX_KEY (resident roster, SEC-011 — required before the first roster import),
-# DB_HOST, DB_PORT, DB_DATABASE, REDIS_HOST, MAIL_*, SENTRY_LARAVEL_DSN, PLATFORM_ALERT_EMAIL.
+# DB_HOST, DB_PORT, DB_DATABASE, REDIS_HOST, MAIL_*, SENTRY_LARAVEL_DSN, PLATFORM_ALERT_EMAIL, and (optional, round 5
+# Web Push) WEBPUSH_VAPID_PUBLIC_KEY / WEBPUSH_VAPID_PRIVATE_KEY / WEBPUSH_VAPID_SUBJECT — empty = push switched off.
 name: majas-paligs
 
 # Image (ADR 0002): CI pushes the tested prod image to GHCR as :<VERSION>, :sha-<commit> and :main. Coolify pulls
@@ -30,6 +31,10 @@ x-app: &app
     CONTACT_ENC_KEY: ${CONTACT_ENC_KEY:-}
     CONTACT_INDEX_KEY: ${CONTACT_INDEX_KEY:-}
     CONTACT_ENC_KEY_PREVIOUS: ${CONTACT_ENC_KEY_PREVIOUS:-}
+    # Web Push (UI-006): `php artisan majas:vapid-keys`; escrow the private key (docs/SECURITY.md). Empty = no push.
+    WEBPUSH_VAPID_PUBLIC_KEY: ${WEBPUSH_VAPID_PUBLIC_KEY:-}
+    WEBPUSH_VAPID_PRIVATE_KEY: ${WEBPUSH_VAPID_PRIVATE_KEY:-}
+    WEBPUSH_VAPID_SUBJECT: ${WEBPUSH_VAPID_SUBJECT:-}
     SESSION_DRIVER: redis
     SESSION_COOKIE: __Host-mp_session
     SESSION_SECURE_COOKIE: "true"

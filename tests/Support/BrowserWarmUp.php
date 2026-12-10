@@ -12,6 +12,7 @@ use App\Filament\Manage\Pages\HouseOpeningWizardPage;
 use App\Filament\Manage\Pages\PermitQuickEntryPage;
 use App\Filament\Manage\Pages\RosterImportPage;
 use App\Filament\Manage\Pages\TeamPage;
+use App\Filament\Manage\Resources\AnnouncementResource;
 use Illuminate\Foundation\Testing\TestCase;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
@@ -69,7 +70,7 @@ final class BrowserWarmUp
     private static function renderHeavyPages(TestCase $test): void
     {
         $slug = 'browser-warm-up';
-        $b = heatingHouse($slug, 1, 2);
+        $b = heatingHouse($slug, 1, 2, ['heating' => true, 'outages' => true, 'announcements' => true, 'calendar' => true, 'polls' => true, 'push' => true]);
         $admin = makeUser('browser-warm-up@example.test', ['platform_role' => 'platform_admin']);
         grantRole($admin, $b, BuildingRoleType::BuildingAdmin);
         member($admin, $b, 1);
@@ -84,6 +85,9 @@ final class BrowserWarmUp
         $paths = [
             '/home', '/start', '/admin', '/admin/platform', "/admin/houses/{$slug}", "/admin/b/{$slug}",
             "/b/{$slug}", "/b/{$slug}/heating", "/b/{$slug}/water", "/b/{$slug}/me", "/b/{$slug}/parking", '/me/passkey',
+            // Round 5 — house communication (resident pages + the board administration).
+            "/b/{$slug}/info", "/b/{$slug}/info/welcome", "/b/{$slug}/calendar", "/b/{$slug}/polls", "/b/{$slug}/notifications",
+            inBuilding($b, fn () => AnnouncementResource::getUrl(tenant: $b)),
             inBuilding($b, fn () => HouseOpeningWizardPage::getUrl(tenant: $b)),
             inBuilding($b, fn () => TeamPage::getUrl(tenant: $b)),
             inBuilding($b, fn () => RosterImportPage::getUrl(tenant: $b)),

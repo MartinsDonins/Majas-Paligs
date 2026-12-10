@@ -14,6 +14,8 @@ use App\Http\Middleware\SetCurrentBuilding;
 use App\Mcp\McpAccess;
 use App\Models;
 use App\Policies;
+use App\Services\Comms\Push\PushSender;
+use App\Services\Comms\Push\WebPushSender;
 use App\Support\Identifiers;
 use App\Support\ProductionGuard;
 use App\Tenancy\CurrentBuilding;
@@ -41,6 +43,8 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->scoped(CurrentBuildingState::class);
         // Per-request MCP bearer authorisation (round 3, ADR 0008): never shared between requests or jobs.
         $this->app->scoped(McpAccess::class);
+        // Round 5 — Web Push (UI-006): minishlink/web-push behind an interface (tests bind a fake).
+        $this->app->bind(PushSender::class, static fn (): WebPushSender => new WebPushSender);
     }
 
     public function boot(): void
@@ -72,6 +76,8 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->make('translator')->addJsonPath(lang_path('start'));
         // R4 parking + design strings ("Atrodi caurlaidi", guest-permit reports, quick permit entry, analytics).
         $this->app->make('translator')->addJsonPath(lang_path('parking'));
+        // Round 5 house communication strings (board, calendar, polls, Web Push; lang/comms/{lv,ru}.json).
+        $this->app->make('translator')->addJsonPath(lang_path('comms'));
 
         // Filament shows labels exactly as translated: its default English Title Case turned "Kāpņu telpas" into
         // "Kāpņu Telpas" and "Сообщения о тепле" into "Сообщения О Тепле" (QA 2026-10-20).
@@ -125,6 +131,11 @@ final class AppServiceProvider extends ServiceProvider
         // Round 2 — resident roster (gate L-R in before()) and the shared CSV import pipeline (ROUND2-SPEC §4–§5).
         Gate::policy(Models\ResidentContact::class, Policies\ResidentContactPolicy::class);
         Gate::policy(Models\ImportRun::class, Policies\ImportRunPolicy::class);
+
+        // Round 5 — house communication (announcements + welcome page, calendar, polls).
+        Gate::policy(Models\Announcement::class, Policies\AnnouncementPolicy::class);
+        Gate::policy(Models\HouseEvent::class, Policies\HouseEventPolicy::class);
+        Gate::policy(Models\Poll::class, Policies\PollPolicy::class);
 
         foreach ([Models\BuildingSeries::class, Models\SeriesSectionLayout::class, Models\SeriesApartmentType::class,
             Models\SeriesRoom::class, Models\SeriesRiser::class, Models\LegalNotice::class, Models\PrivacyNoticeVersion::class,

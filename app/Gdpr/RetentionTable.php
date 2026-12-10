@@ -31,6 +31,13 @@ final class RetentionTable
         ['key' => 'roster', 'period' => 'until_moved_out', 'modules' => ['roster'], 'command' => null, 'interval' => null],
         ['key' => 'import_files', 'period' => 'twenty_four_hours', 'modules' => ['roster', 'parking'], 'command' => null, 'interval' => null],
         ['key' => 'backups', 'period' => 'thirty_days', 'modules' => ['core'], 'command' => null, 'interval' => null],
+        // Round 5 — house communication. Module tag `comms` is not (yet) a DPA scope / notice module: a notice or DPA
+        // rendered for its modules does not list these rows (only a draft of a house without any DPA scope, which lists
+        // every row) until the legal review adds them (BRAIN/MANUAL-TODO). Enforced by comms:maintain (majas_app, not a
+        // prune command) and by unsubscribing / erasure.
+        ['key' => 'announcement_reads', 'period' => 'ninety_days_after_expiry', 'modules' => ['comms'], 'command' => null, 'interval' => null],
+        ['key' => 'poll_voters', 'period' => 'thirty_days_after_poll', 'modules' => ['comms'], 'command' => null, 'interval' => null],
+        ['key' => 'push_devices', 'period' => 'until_switched_off', 'modules' => ['comms'], 'command' => null, 'interval' => null],
     ];
 
     /**

@@ -116,6 +116,10 @@ Test with TalkBack on a low-end Android and VoiceOver, in sunlight and in a dark
   Items are **module-dependent**: "Stāvvieta" appears only when `modules.parking` is on (gate L2) — otherwise
   3 items (Sākums, Siltums, Vairāk), evenly spaced. "Siltums" hides if both heating and outages are off.
   No hamburger, no icon-only nav, never more than 5 items. ≥1024px → left rail.
+  **Round 5 (owner 2026-12-10):** never more than **4** items — Sākums · two module slots · Vairāk. The slots go in
+  this order to **Stāvvieta → Ziņas → Siltums → Māja**; every switched-on module without a slot is a row in
+  "Vairāk" → "Sadaļas" (`App\Support\ResidentNav`). Labels 13 px, capped at 16 px under 200 % system text
+  (`.app-nav-label`), so all four read in full at 320–390 px in LV and RU (Browser/ResidentNavSmokeTest).
 - `wire:navigate` transitions; PWA manifest with `theme_color` per theme; offline banner "Nav savienojuma —
   mēģiniet vēlreiz, kad būsiet tiešsaistē" (no offline queue in the MVP, §7).
 - Footer (in "Vairāk" and desktop): version, privacy notice, "Aplikācija nav avārijas kanāls" + manager emergency phone.
