@@ -99,6 +99,12 @@ final class BuildingSettingsPage extends Page
             'parking_enforcement_mode' => $s->parkingEnforcementMode,
             'parking_rules_adopted_at' => $s->parkingRulesAdoptedAt,
             'parking_amnesty_until' => $s->parkingAmnestyUntil,
+            'feature_owner_notice' => $s->parkingFeatures['owner_notice'],
+            'feature_problem_reports' => $s->parkingFeatures['problem_reports'],
+            'feature_guest_passes' => $s->parkingFeatures['guest_passes'],
+            'limit_guest_pass_month' => $s->parkingLimits['guest_pass_month'],
+            'limit_guest_pass_active' => $s->parkingLimits['guest_pass_active'],
+            'limit_main_per_apartment' => $s->parkingLimits['main_per_apartment'],
             'share_heating_floors' => $s->shareWithManager['heating_floors'],
             'share_apartment_numbers' => $s->shareWithManager['apartment_numbers'],
             'share_decided_ref' => $s->shareWithManager['decided_ref'],
@@ -155,6 +161,26 @@ final class BuildingSettingsPage extends Page
                         DatePicker::make('parking_rules_adopted_at')->label(__('admin.settings.rules_adopted'))->native(false)->displayFormat('d.m.Y'),
                         DatePicker::make('parking_amnesty_until')->label(__('admin.settings.amnesty_until'))->native(false)->displayFormat('d.m.Y'),
                     ]),
+                // Round 5 (PARK-020…023): optional neighbour tools, each OFF by default. Residents reach them only
+                // with the parking module on (gate L2); changing them needs building_admin + fresh step-up.
+                Section::make(__('neighbours.settings.title'))
+                    ->description(__('neighbours.settings.help'))
+                    ->columns(3)
+                    ->schema([
+                        Toggle::make('feature_owner_notice')->label(__('neighbours.settings.owner_notice'))
+                            ->helperText(__('neighbours.settings.owner_notice_help')),
+                        Toggle::make('feature_problem_reports')->label(__('neighbours.settings.problem_reports'))
+                            ->helperText(__('neighbours.settings.problem_reports_help')),
+                        Toggle::make('feature_guest_passes')->label(__('neighbours.settings.guest_passes'))
+                            ->helperText(__('neighbours.settings.guest_passes_help')),
+                        TextInput::make('limit_guest_pass_month')->label(__('neighbours.settings.limit_month'))
+                            ->numeric()->integer()->minValue(0)->maxValue(100)->required(),
+                        TextInput::make('limit_guest_pass_active')->label(__('neighbours.settings.limit_active'))
+                            ->numeric()->integer()->minValue(1)->maxValue(100)->required(),
+                        TextInput::make('limit_main_per_apartment')->label(__('neighbours.settings.limit_main'))
+                            ->helperText(__('neighbours.settings.limit_main_help'))
+                            ->numeric()->integer()->minValue(1)->maxValue(100)->required(),
+                    ]),
                 Section::make(__('admin.settings.sharing'))
                     ->description(__('admin.settings.sharing_help'))
                     ->columns(2)
@@ -197,6 +223,16 @@ final class BuildingSettingsPage extends Page
                 'parking_enforcement_mode' => $data['parking_enforcement_mode'] ?? 'visible_permit',
                 'parking_rules_adopted_at' => $data['parking_rules_adopted_at'] ?? null,
                 'parking_amnesty_until' => $data['parking_amnesty_until'] ?? null,
+                'parking_features' => [
+                    'owner_notice' => (bool) ($data['feature_owner_notice'] ?? false),
+                    'problem_reports' => (bool) ($data['feature_problem_reports'] ?? false),
+                    'guest_passes' => (bool) ($data['feature_guest_passes'] ?? false),
+                ],
+                'parking_limits' => [
+                    'guest_pass_month' => (int) ($data['limit_guest_pass_month'] ?? $building->settings->parkingLimits['guest_pass_month']),
+                    'guest_pass_active' => (int) ($data['limit_guest_pass_active'] ?? $building->settings->parkingLimits['guest_pass_active']),
+                    'main_per_apartment' => (int) ($data['limit_main_per_apartment'] ?? $building->settings->parkingLimits['main_per_apartment']),
+                ],
                 'share_with_manager' => [
                     'heating_floors' => (bool) ($data['share_heating_floors'] ?? false),
                     'apartment_numbers' => (bool) ($data['share_heating_floors'] ?? false) && (bool) ($data['share_apartment_numbers'] ?? false),
@@ -226,7 +262,9 @@ final class BuildingSettingsPage extends Page
             || $settings->dpiaCompletedAt !== $old->dpiaCompletedAt
             || $settings->mandateRef !== $old->mandateRef
             || $settings->parkingEnforcementMode !== $old->parkingEnforcementMode
-            || $settings->parkingRulesAdoptedAt !== $old->parkingRulesAdoptedAt;
+            || $settings->parkingRulesAdoptedAt !== $old->parkingRulesAdoptedAt
+            || $settings->parkingFeatures !== $old->parkingFeatures
+            || $settings->parkingLimits !== $old->parkingLimits;
         if ($parkingChanged && ! Gate::allows('updateParkingGate', $building)) {
             Notification::make()->danger()->title(__('admin.settings.sharing_step_up'))->send();
 

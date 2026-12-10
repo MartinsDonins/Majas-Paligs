@@ -79,6 +79,10 @@
                                         @if ($car['residents'] > 0)
                                             <x-filament::badge color="gray" icon="heroicon-o-users">{{ __('parking.guests.flag_residents', ['n' => $car['residents']]) }}</x-filament::badge>
                                         @endif
+                                        @if (($car['pass_days'] ?? 0) > 0)
+                                            {{-- Round 5: source label — days covered by a digital guest pass. --}}
+                                            <x-filament::badge color="success" icon="heroicon-o-device-phone-mobile" data-source="pass">{{ __('neighbours.guests.flag_pass_days', ['n' => $car['pass_days']]) }}</x-filament::badge>
+                                        @endif
                                     </div>
                                 </td>
                                 <td class="px-2 py-3 text-end">{{ ($this->revealAction)(['ref' => $car['ref']]) }}</td>

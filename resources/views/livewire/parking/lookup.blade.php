@@ -32,6 +32,11 @@
                         <x-lucide-circle-check class="lookup-icon size-16" aria-hidden="true" />
                         <p class="lookup-word">{{ __('parking.lookup.registered') }}</p>
                         <p class="muted">{{ __('parking.find.registered_hint') }}</p>
+                    @elseif ($guestUntil)
+                        {{-- Round 5 guest pass: the time it is valid until, never the apartment that issued it. --}}
+                        <x-lucide-ticket class="lookup-icon size-16" aria-hidden="true" />
+                        <p class="lookup-word" data-testid="guest-pass-until">{{ __('neighbours.lookup.guest_pass', ['time' => $guestUntil]) }}</p>
+                        <p class="muted">{{ __('neighbours.lookup.guest_pass_hint') }}</p>
                     @else
                         <x-lucide-info class="lookup-icon size-16" aria-hidden="true" />
                         <p class="lookup-word">{{ __('parking.lookup.not_found') }}</p>
@@ -46,7 +51,7 @@
                     <button type="button" wire:click="again" class="btn btn-primary btn-block btn-lg">
                         <x-lucide-search class="size-5" aria-hidden="true" /> {{ __('parking.lookup.again') }}
                     </button>
-                    @unless ($registered)
+                    @unless ($registered || $guestUntil)
                         <a href="{{ route('building.parking.sighting', $building) }}" class="btn btn-block btn-lg" wire:navigate>
                             <x-lucide-flag class="size-5" aria-hidden="true" /> {{ __('parking.lookup.report') }}
                         </a>
@@ -134,6 +139,27 @@
                         <x-lucide-lock class="mt-0.5 size-4 shrink-0" aria-hidden="true" /> {{ __('parking.lookup.logged_hint') }}
                     </p>
                 </section>
+
+                @if ($features !== [])
+                    {{-- Round 5 house toggles: own pages linked from here (the four-tab bar stays as it is). --}}
+                    <nav class="grid gap-2 sm:grid-cols-3" aria-label="{{ __('neighbours.links_label') }}" data-testid="neighbour-links">
+                        @isset ($features['owner_notice'])
+                            <a href="{{ route('building.parking.notify', $building) }}" class="btn btn-block" wire:navigate>
+                                <x-lucide-bell-ring class="size-5" aria-hidden="true" /> {{ __('neighbours.notify.title') }}
+                            </a>
+                        @endisset
+                        @isset ($features['problem_reports'])
+                            <a href="{{ route('building.parking.report', $building) }}" class="btn btn-block" wire:navigate>
+                                <x-lucide-triangle-alert class="size-5" aria-hidden="true" /> {{ __('neighbours.report.title') }}
+                            </a>
+                        @endisset
+                        @isset ($features['guest_passes'])
+                            <a href="{{ route('building.parking.guest-passes', $building) }}" class="btn btn-block" wire:navigate>
+                                <x-lucide-ticket class="size-5" aria-hidden="true" /> {{ __('neighbours.pass.title') }}
+                            </a>
+                        @endisset
+                    </nav>
+                @endif
 
                 <div class="banner text-sm" role="note">
                     <x-lucide-list-checks class="size-5 shrink-0 text-(--color-accent)" aria-hidden="true" />

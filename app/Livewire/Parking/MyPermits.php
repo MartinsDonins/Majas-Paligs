@@ -10,6 +10,7 @@ use App\Enums\VehicleStatus;
 use App\Livewire\Parking\Concerns\ParkingResident;
 use App\Models\Permit;
 use App\Models\Vehicle;
+use App\Services\Parking\OwnerNoticeService;
 use App\Services\Parking\PlateNormalizer;
 use App\Services\Parking\VehicleRegistry;
 use App\Services\Parking\VehicleRemovalService;
@@ -105,6 +106,9 @@ final class MyPermits extends Component
             'boundPermit' => $boundPermit,
             'canDeclare' => $apartment !== null && Gate::allows('declare', [Vehicle::class, $apartment]),
             'mask' => static fn (string $plate): string => PlateNormalizer::mask($plate),
+            // Round 5 (PARK-020): neighbours' notices about this apartment's cars in the last day — reason + time only.
+            'notices' => $apartment !== null && CurrentBuilding::get()->settings->parkingFeature('owner_notice') && Gate::allows('viewOwn', [Vehicle::class, $apartment])
+                ? app(OwnerNoticeService::class)->recentFor($apartment) : [],
         ])->title(__('parking.mine.title'));
     }
 

@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Services\Parking;
 
+use Carbon\CarbonImmutable;
+
 /**
  * Outcome of a plate lookup (PARK-002). The ONLY datum a resident ever receives about the registry is
- * `registered` (yes / no) — never an apartment, permit type or history.
+ * `registered` (yes / no) — never an apartment, permit type or history. Round 5 (PARK-022): when the plate has no
+ * permit but an active digital guest pass, `guestUntil` = when that pass ends ("Ir viesa caurlaide (līdz HH:MM)").
  */
 final readonly class LookupResult
 {
@@ -20,6 +23,7 @@ final readonly class LookupResult
         public string $status,
         public ?bool $registered = null,
         public ?int $retryAfter = null,
+        public ?CarbonImmutable $guestUntil = null,
     ) {}
 
     public static function invalid(): self

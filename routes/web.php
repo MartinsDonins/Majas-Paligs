@@ -14,6 +14,8 @@ use App\Http\Controllers\LegacyPanelRedirect;
 use App\Http\Controllers\LocaleController;
 use App\Http\Controllers\ManagerReportDownloadController;
 use App\Http\Controllers\ParkingExportDownloadController;
+use App\Http\Controllers\ParkingReportPhotoController;
+use App\Http\Controllers\ParkingReportsExportController;
 use App\Http\Controllers\ParkingSignController;
 use App\Http\Controllers\PublicPageController;
 use App\Http\Controllers\PwaController;
@@ -47,8 +49,11 @@ use App\Livewire\Onboarding\RedeemInvite;
 use App\Livewire\Outage\Detail as OutageDetail;
 use App\Livewire\Parking\CampaignProgress;
 use App\Livewire\Parking\DeclarationWizard;
+use App\Livewire\Parking\GuestPasses;
 use App\Livewire\Parking\Lookup as ParkingLookup;
 use App\Livewire\Parking\MyPermits;
+use App\Livewire\Parking\NotifyOwner;
+use App\Livewire\Parking\ReportProblem;
 use App\Livewire\Parking\SightingSheet;
 use App\Livewire\Team\AcceptInvite;
 use Illuminate\Session\Middleware\StartSession;
@@ -182,6 +187,11 @@ Route::prefix('/b/{building:slug}')
             Route::get('/parking/declare', DeclarationWizard::class)->name('building.parking.declare');
             Route::get('/parking/sighting', SightingSheet::class)->name('building.parking.sighting');
             Route::get('/parking/progress', CampaignProgress::class)->name('building.parking.progress');
+            // Round 5 (PARK-020…022): house toggles (settings.parking_features, all OFF by default) — the components
+            // answer 404 while their toggle is off; the policies re-check approved membership.
+            Route::get('/parking/notify', NotifyOwner::class)->name('building.parking.notify');
+            Route::get('/parking/report', ReportProblem::class)->name('building.parking.report');
+            Route::get('/parking/guest-passes', GuestPasses::class)->name('building.parking.guest-passes');
         });
         // Staff files (gate L1 is checked by the policies inside): photo 5-min signed, export 10-min signed + step-up.
         Route::get('/files/sightings/{sighting}/photo', SightingPhotoController::class)
@@ -192,6 +202,13 @@ Route::prefix('/b/{building:slug}')
             ->middleware(['role:parking_officer,building_admin', 'step-up', 'signed'])
             ->where('export', '[0-9a-z]{26}')
             ->name('building.parking-export');
+        Route::get('/files/parking-reports/export', ParkingReportsExportController::class)
+            ->middleware(['role:parking_officer,building_admin', 'step-up', 'signed'])
+            ->name('building.parking-reports-export');
+        Route::get('/files/parking-reports/{report}/photo', ParkingReportPhotoController::class)
+            ->middleware(['role:parking_officer,building_admin', 'step-up', 'signed'])
+            ->where('report', '[0-9a-z]{26}')
+            ->name('building.parking-report-photo');
         Route::get('/files/parking-sign', ParkingSignController::class)
             ->middleware(['role:parking_officer,building_admin'])
             ->name('building.parking-sign');

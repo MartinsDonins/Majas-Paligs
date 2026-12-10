@@ -13,8 +13,10 @@ use App\Models\ApartmentMembership;
 use App\Models\Building;
 use App\Models\BuildingRole;
 use App\Models\DataExport;
+use App\Models\GuestPass;
 use App\Models\HeatingReport;
 use App\Models\IncidentConfirmation;
+use App\Models\ParkingReportReporter;
 use App\Models\Passkey;
 use App\Models\Permit;
 use App\Models\PermitPlateObservation;
@@ -25,6 +27,8 @@ use App\Models\Sighting;
 use App\Models\TrustedDevice;
 use App\Models\User;
 use App\Models\Vehicle;
+use App\Services\Parking\GuestPassService;
+use App\Services\Parking\ParkingReportService;
 use App\Services\Parking\PermitObservationService;
 use App\Services\Parking\SightingService;
 use App\Services\Parking\VehicleRegistry;
@@ -54,7 +58,7 @@ final class GdprExporter implements ShouldBeEncrypted, ShouldQueue
     use Queueable;
 
     /** Lookup reasons whose yes/no the user saw on screen — the only ones whose result is exported. */
-    private const SHOWN_RESULT = [LookupReason::Blocking, LookupReason::UnknownCar, LookupReason::OwnCheck, LookupReason::Other];
+    private const SHOWN_RESULT = [LookupReason::Blocking, LookupReason::UnknownCar, LookupReason::OwnCheck, LookupReason::Other, LookupReason::OwnerNotice];
 
     public int $tries = 2;
 
@@ -176,6 +180,28 @@ final class GdprExporter implements ShouldBeEncrypted, ShouldQueue
                         'plate' => app(PermitObservationService::class)->plateOf($o),
                         'guest_permit' => $o->permit->number,
                         'observed_on' => $o->observed_on->toDateString(),
+                    ])->values()->all(),
+                // Round 5: the person's owner notices / problem reports (own plate input, category, day, how it was sent,
+                // the place they typed when they opened the row) and the digital guest passes they issued.
+                'parking_reports_made' => ParkingReportReporter::query()->where('user_id', $user->id)->with('report')->orderBy('created_at')->get()
+                    ->map(static fn (ParkingReportReporter $r): array => [
+                        'plate' => app(ParkingReportService::class)->plateOf($r->report),
+                        'category' => $r->report->category->value,
+                        'via' => $r->via,
+                        'day' => $r->report->report_day->toDateString(),
+                        'at' => $r->created_at->toIso8601String(),
+                        'place' => (int) $r->report->reporter_user_id === (int) $user->id ? $r->report->place : null,
+                        'note' => (int) $r->report->reporter_user_id === (int) $user->id ? $r->report->note : null,
+                        'status' => $r->report->reporterState(),
+                        'photo_kept' => $r->report->hasPhoto() && (int) $r->report->photo_user_id === (int) $user->id,
+                    ])->values()->all(),
+                'guest_passes_issued' => GuestPass::query()->where('issued_by', $user->id)->orderBy('starts_at')->get()
+                    ->map(static fn (GuestPass $g): array => [
+                        'plate' => app(GuestPassService::class)->plateOf($g),
+                        'hours' => $g->hours,
+                        'starts_at' => $g->starts_at->toIso8601String(),
+                        'ends_at' => $g->ends_at->toIso8601String(),
+                        'ended_at' => $g->ended_at?->toIso8601String(),
                     ])->values()->all(),
             ];
         }, includeEnded: true);

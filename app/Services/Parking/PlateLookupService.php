@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Parking;
 
+use App\Casts\Bytea;
 use App\Enums\LookupReason;
 use App\Enums\PermitStatus;
 use App\Enums\PermitType;
+use App\Models\GuestPass;
 use App\Models\User;
 use App\Models\Vehicle;
 use App\Tenancy\CurrentBuilding;
@@ -33,15 +35,29 @@ final class PlateLookupService
             return LookupResult::invalid();
         }
 
-        $bidx = $this->vault->currentBidx(CurrentBuilding::get(), $plate);
+        $building = CurrentBuilding::get();
+        $bidx = $this->vault->currentBidx($building, $plate);
         $registered = $this->isRegistered($bidx);
+        $guestUntil = ! $registered && $building->settings->parkingFeature('guest_passes') ? $this->guestPassUntil($bidx) : null;
 
-        $retry = $this->quota->record($user, $bidx, $reason, $registered);
+        // The log keeps what the resident was SHOWN: "Ir caurlaide" or "Ir viesa caurlaide" are both a yes.
+        $retry = $this->quota->record($user, $bidx, $reason, $registered || $guestUntil !== null);
         if ($retry !== null) {
             return LookupResult::limited($retry);
         }
 
-        return new LookupResult(LookupResult::OK, registered: $registered);
+        return new LookupResult(LookupResult::OK, registered: $registered, guestUntil: $guestUntil);
+    }
+
+    /**
+     * Round 5 (PARK-022): the end of the plate's active digital guest pass, or null. Never which apartment issued it.
+     * Kept apart from isRegistered() on purpose: sightings, owner notices and reveals keep the permit-only meaning.
+     */
+    public function guestPassUntil(string $bidx): ?CarbonImmutable
+    {
+        $pass = GuestPass::query()->active()->where('plate_bidx', Bytea::literal($bidx))->orderByDesc('ends_at')->first();
+
+        return $pass?->ends_at;
     }
 
     /**

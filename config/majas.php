@@ -1,6 +1,7 @@
 <?php
 
 declare(strict_types=1);
+use App\Services\Notify\MailAndDatabaseChannel;
 
 /*
  * Mājas Palīgs domain configuration. Secrets come from the environment only (.env / Coolify).
@@ -176,6 +177,37 @@ return [
         ],
         // Guest-permit observations are kept 6 months (prune:permit-observations), like plate lookups.
         'observation_retention_months' => 6,
+        // Round 5 "Paziņot auto īpašniekam" (PARK-020): per reporter (owner notices + their "+1"s), one notice per car +
+        // reason per cooldown (a repeat inside it is a "+1", nothing is sent), and at most N notices per car per day
+        // across all reasons (no mail-bombing of an apartment). Each notice also consumes one shared lookup unit.
+        'owner_notice' => [
+            'user_hour' => (int) env('PARKING_OWNER_NOTICE_USER_HOUR', 5),
+            'user_day' => (int) env('PARKING_OWNER_NOTICE_USER_DAY', 15),
+            'cooldown_minutes' => (int) env('PARKING_OWNER_NOTICE_COOLDOWN_MINUTES', 30),
+            'plate_day' => (int) env('PARKING_OWNER_NOTICE_PLATE_DAY', 4),
+            'recent_hours' => 24,
+        ],
+        // Round 5 "Ziņot par problēmu" (PARK-021): per reporter / per car / per house per day, photos per house per day and
+        // stored photo megabytes per house (over the photo caps the report is kept without its photo).
+        'reports' => [
+            'user_day' => (int) env('PARKING_REPORTS_USER_DAY', 10),
+            'user_plate_day' => (int) env('PARKING_REPORTS_USER_PLATE_DAY', 3),
+            'building_day' => (int) env('PARKING_REPORTS_BUILDING_DAY', 150),
+            'building_photos_day' => (int) env('PARKING_REPORTS_PHOTOS_DAY', 50),
+            'building_photo_mb' => (int) env('PARKING_REPORTS_PHOTO_MB', 500),
+            'export_per_day' => 5,
+        ],
+    ],
+
+    /*
+     * Round 5 — resident notifications (PARK-020). ResidentNotifier sends one ResidentMessage (title, body, path, tag —
+     * no personal data) through every channel listed here. A Web Push channel plugs in by implementing
+     * App\Services\Notify\NotifierChannel and adding its class name.
+     */
+    'notify' => [
+        'channels' => [
+            MailAndDatabaseChannel::class,
+        ],
     ],
 
     /* Round 2 — CSV import pipeline (DB-003, ROUND2-SPEC §4). Kinds map to their ImportHandler. */

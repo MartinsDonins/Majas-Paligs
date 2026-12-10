@@ -9,6 +9,7 @@ use App\Enums\BuildingRoleType;
 use App\Filament\Manage\Pages\BuildingSettingsPage;
 use App\Filament\Manage\Pages\GuestPermitAnalyticsPage;
 use App\Filament\Manage\Pages\HouseOpeningWizardPage;
+use App\Filament\Manage\Pages\PermitCheckPage;
 use App\Filament\Manage\Pages\PermitQuickEntryPage;
 use App\Filament\Manage\Pages\RosterImportPage;
 use App\Filament\Manage\Pages\TeamPage;
@@ -92,6 +93,10 @@ final class BrowserWarmUp
             inBuilding($b, fn () => PermitQuickEntryPage::getUrl(tenant: $b)),
             inBuilding($b, fn () => GuestPermitAnalyticsPage::getUrl(tenant: $b)),
             "/admin/b/{$slug}/permits",
+            // Round 5 neighbour tools (off / below L1 here: 404 / 403 / redirect still warm the stack).
+            inBuilding($b, fn () => PermitCheckPage::getUrl(tenant: $b)),
+            "/admin/b/{$slug}/parking-reports", "/admin/b/{$slug}/guest-passes",
+            "/b/{$slug}/parking/notify", "/b/{$slug}/parking/report", "/b/{$slug}/parking/guest-passes",
         ];
 
         foreach ($paths as $path) {
