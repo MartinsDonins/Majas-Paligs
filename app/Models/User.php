@@ -41,6 +41,7 @@ use Spatie\LaravelPasskeys\Models\Concerns\HasPasskeys;
  * @property string|null $pin_hash
  * @property string|null $password_hash
  * @property CarbonImmutable|null $password_set_at
+ * @property CarbonImmutable|null $password_nudge_dismissed_at
  * @property int $pin_failed_count
  * @property int $auth_epoch
  * @property CarbonImmutable|null $pin_locked_until
@@ -87,6 +88,7 @@ class User extends Authenticatable implements FilamentUser, HasDefaultTenant, Ha
             'email_verified_at' => 'immutable_datetime',
             'pin_locked_until' => 'immutable_datetime',
             'password_set_at' => 'immutable_datetime',
+            'password_nudge_dismissed_at' => 'immutable_datetime',
             'pin_temp_code_expires_at' => 'immutable_datetime',
             'pin_must_change' => 'boolean',
             'pin_failed_count' => 'integer',

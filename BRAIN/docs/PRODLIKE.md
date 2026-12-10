@@ -69,7 +69,11 @@ curl -s  http://127.0.0.1:8036/api/v1/message/<ID>                              
 curl -s -X DELETE 'http://127.0.0.1:8036/api/v1/search?query=to:"admin@example.test"'  # clear old mail before a run
 ```
 
-Any `@example.test` address can log in by e-mail code. A new address becomes a plain account and lands on `/join`.
+Only an address that already has an account gets a login code (`admin@example.test` after `up.sh`, or an address that
+joined through `/join` / a team invitation). Any other address gets the "ar šo e-pastu vēl nevar ieiet" mail
+(`NoAccountNotice`: how to join with the code from the mailbox letter, no code) — logging in never creates an account
+(corrected in R5; this line used to say a new address becomes a plain account, which the app never did). The screen is
+the same for both, so the page cannot be used to test which addresses have an account.
 
 Round 4 (ADR 0009): `/login` is e-mail + password; the e-mail code is on `/login/email` (the smoke / QA / passkey
 scripts use it). The first `up.sh` run also mails `admin@example.test` a "set your password" link (Mailpit, 60 min,

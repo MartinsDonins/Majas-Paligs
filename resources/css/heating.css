@@ -242,6 +242,8 @@
 
     .tabs-scroll { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 6px; scrollbar-width: thin; }
     .tabs-scroll > * { flex: 0 0 auto; min-width: 72px; }
+    /* .choice is width:100% — inside the scroller that made every tab as wide as the screen (tab 2 off-screen). */
+    .tabs-scroll > .choice { width: auto; }
 
     /* Room rows in the report sheet: one 4-option status control per room. */
     .room-row { border: 1px solid var(--color-line); border-radius: var(--radius-md); padding: 12px; }

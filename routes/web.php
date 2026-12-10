@@ -18,6 +18,7 @@ use App\Http\Controllers\ParkingExportDownloadController;
 use App\Http\Controllers\ParkingReportPhotoController;
 use App\Http\Controllers\ParkingReportsExportController;
 use App\Http\Controllers\ParkingSignController;
+use App\Http\Controllers\PasswordNudgeController;
 use App\Http\Controllers\PublicPageController;
 use App\Http\Controllers\PwaController;
 use App\Http\Controllers\RosterExportController;
@@ -144,6 +145,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/step-up', StepUp::class)->name('step-up');
     Route::get('/me/privacy', MePrivacy::class)->name('me.privacy');
     Route::get('/me/security', MeSecurity::class)->name('me.security');
+    Route::post('/me/password-nudge/dismiss', [PasswordNudgeController::class, 'dismiss'])->name('me.password_nudge.dismiss');
     Route::get('/me/passkey', PasskeyOffer::class)->name('me.passkey');
     Route::get('/me/exports/{export}', DataExportDownloadController::class)->middleware('signed')->name('me.exports.download');
 });

@@ -95,6 +95,9 @@ final class PermitResource extends Resource
     {
         return $table
             ->defaultSort('number')
+            // R5 (UI-013 d): on a phone every permit is a card (label above value) instead of a table that scrolled
+            // sideways for "Dzīvoklis"; ≥ 640 px the columns appear by breakpoint as before.
+            ->stackedOnMobile()
             ->modifyQueryUsing(fn (Builder $query) => $query->with(['apartment:id,number,section_id', 'apartment.section:id,number', 'vehicle'])->withCount('observations'))
             ->columns([
                 TextColumn::make('number')->label(__('admin.parking.permit.number'))->fontFamily('mono')->searchable()->sortable(),

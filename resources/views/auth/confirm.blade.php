@@ -15,8 +15,8 @@
             {{-- An unchecked checkbox is not submitted at all: send 0 first so it never defaults to "remember". --}}
             <input type="hidden" name="remember" value="0">
             <label class="choice font-normal">
-                <input type="checkbox" name="remember" value="1" checked class="size-5 accent-(--color-accent)">
-                <span>{{ __('auth.remember') }}</span>
+                <input type="checkbox" name="remember" value="1" @checked(\App\Auth\RememberDefault::for(request())) class="size-5 accent-(--color-accent)">
+                <span>{{ \App\Auth\RememberDefault::label(request()) }}</span>
             </label>
             <button type="submit" class="btn btn-primary btn-block">{{ __('auth.login') }}</button>
         </form>

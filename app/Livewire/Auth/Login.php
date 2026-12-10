@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Auth;
 
 use App\Auth\LoginCompleter;
+use App\Auth\RememberDefault;
 use App\Livewire\Concerns\AssertsPasskey;
 use App\Models\Passkey;
 use App\Models\User;
@@ -30,6 +31,7 @@ final class Login extends Component
 
     public function mount(): void
     {
+        $this->remember = RememberDefault::for(request());
         $this->email = (string) session('login_email', '');
         if (session()->has('login_remember')) {
             $this->remember = (bool) session('login_remember');

@@ -12,7 +12,8 @@ administrators who work from a computer every day expect a password manager to f
 without e-mail.
 
 ## Decision
-1. **`/login` shows e-mail + password first** (show / hide toggle, "Atcerēties šo telefonu", "Aizmirsu paroli"). Under
+1. **`/login` shows e-mail + password first** (show / hide toggle, "Atcerēties šo telefonu" — ticked by default on a
+   phone / tablet only, "Atcerēties šo datoru" unticked on a computer since R5 —, "Aizmirsu paroli"). Under
    "Citi veidi", clearly secondary: e-mail code (`/login/email`), apartment code + PIN from the mailbox letter
    (`/login/pin`), passkey ("Ieiet ar pirkstu / Face ID", also in the e-mail field's autofill). `/join` is unchanged.
    The form is a native POST to `/login/password`: password managers fill and save it, it works without JavaScript,

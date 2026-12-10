@@ -66,13 +66,15 @@ it('requires a fresh step-up before the first enrolment; the enrolment code then
     app(StepUpService::class)->markFresh($user, 'email');
     $c = Livewire::actingAs($user)->test(Security::class)->call('start');
     $pending = (string) session('mp.totp.pending');
-    $c->set('code', app(Google2FA::class)->getCurrentOtp($pending))->call('confirm')->assertHasNoErrors();
+    $code = app(Google2FA::class)->getCurrentOtp($pending);
+    $c->set('code', $code)->call('confirm')->assertHasNoErrors();
 
     // QA 2026-10-20: one code per login — the confirm code proved possession of the new authenticator. Its time
     // step is burnt, so the same code cannot be replayed for another step-up.
     expect($user->refresh()->hasTotp())->toBeTrue()
         ->and(app(StepUpService::class)->hasFreshMfa($user))->toBeTrue()
-        ->and(app(StepUpService::class)->verifyTotp($user, app(Google2FA::class)->getCurrentOtp($pending)))->toBeFalse()
+        // The SAME code: asking for "the current code" again flaked when a 30 s time step ended in between (R5).
+        ->and(app(StepUpService::class)->verifyTotp($user, $code))->toBeFalse()
         ->and($user->auth_epoch)->toBe(1);
     Notification::assertSentTo($user, TotpChangedNotice::class, fn (TotpChangedNotice $n) => $n->enabled);
 });

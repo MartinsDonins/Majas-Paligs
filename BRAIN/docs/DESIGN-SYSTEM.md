@@ -110,7 +110,9 @@ Test with TalkBack on a low-end Android and VoiceOver, in sunlight and in a dark
 
 ## 4. App shell
 - **Top bar** 56px, sticky: building switcher pill "Pūces 51 · 5. k.t." (sheet lists the user's buildings/apartments),
-  notification bell (Phase 2), language toggle "LV | RU" (text buttons, no flags).
+  notification bell (Phase 2), language toggle "LV | RU" (text buttons, no flags). Administrators also get the view
+  switch: both halves ≥ 640 px, only the view you can switch TO below that, just its icon below 400 px (its name
+  stays as screen-reader text and tooltip) — the bar is ONE row on a 360–390 px phone (R5, UI-013).
 - **Bottom nav** 64px + `env(safe-area-inset-bottom)`, 4 items with always-visible labels: **Sākums, Siltums,
   Stāvvieta, Vairāk** (Главная, Тепло, Парковка, Ещё). Active = primary-100 pill behind icon + 600 label.
   Items are **module-dependent**: "Stāvvieta" appears only when `modules.parking` is on (gate L2) — otherwise
@@ -162,8 +164,9 @@ Icons: Lucide (stroke 2, 20/24px) via blade-lucide-icons + custom radiator, rise
 - Column footer meter: "4/9 stāvi" coverage as a plain fill bar (count, not positions). Air tip: residents see a
   generic line on any cold/lukewarm riser ("Ja auksti tikai augšējos stāvos, bieži vainojams gaiss stāvadā —
   ziņojiet pārvaldniekam par atgaisošanu"); the specific "tikai augšējie stāvi" detection shows to staff only.
-- Stairwell tabs 1–5 as horizontally scrollable segmented control; whole-building mini map (5 × 4 = 20 columns,
-  12px cells), tap a stairwell to zoom.
+- ONE stairwell picker (R5, UI-013): heating = the whole-building mini map (5 × 4 = 20 columns, 12px cells, tap a
+  stairwell to zoom; it also shows each stairwell's state); outages (no mini map) = horizontally scrollable tabs;
+  a single stairwell = no picker.
 - Toggle **Režģis / Saraksts**: list mode is the accessible equivalent ("Stāvads 5-K (kreisā puse): auksts 3,
   silts 2, nav datu 4 stāvi").
 - `role="grid"` with arrow-key navigation; cell `aria-label` "Dzīvoklis 157, 4. stāvs, stāvads auksts, 2 ziņojumi".
@@ -181,7 +184,9 @@ Icons: Lucide (stroke 2, 20/24px) via blade-lucide-icons + custom radiator, rise
    "CoreDigify — konta drošība", two links to the full LV/RU notices); role: Īpašnieks / Īrnieks / Ģimenes loceklis.
    If the house is not yet open (gate L-core): calm "Šī māja vēl nav atvērta pieteikšanai — mēģiniet vēlāk".
 4. **Access method:** "Ar e-pastu" (explains why, no name needed) or "Bez e-pasta — ar PIN" (6 big digits; "Mans
-   PIN" card hint; an easy PIN like 123456 or a birth date gets the calm "Šis PIN ir pārāk viegli uzminams" message). "Atcerēties šo telefonu" on by default. Then "Gaida apstiprinājumu — parasti 1–2 dienas" with
+   PIN" card hint; an easy PIN like 123456 or a birth date gets the calm "Šis PIN ir pārāk viegli uzminams" message). "Atcerēties šo telefonu" on by default on a phone / tablet;
+   on a computer it reads "Atcerēties šo datoru" and starts unticked (shared computers; R5, `App\Auth\RememberDefault`,
+   the same rule on every way in). Then "Gaida apstiprinājumu — parasti 1–2 dienas" with
    read-only heating/outage access, and an illustrated "Pievienot ikonu ekrānam" guide (Android 3-dot menu / iOS share).
    Notification permission is asked only after the first successful report.
 
@@ -253,6 +258,10 @@ Building generator wizard (series → stairwells → floors → first apt no. �
 preview grid identical to the resident grid → generate), membership queue, invite batch PDF, risers with
 confidence, survey rounds, incidents, manager reports, permits & vehicles (masked, reveal modal with reason +
 "Šī darbība tiek reģistrēta"), parking analytics tiles, exports (request/approve), audit log, series catalogue.
+Phones (R5, UI-013): the top bar is one row and the user menu always on screen; drawer labels wrap (never "…");
+long staff lists (permits, cars, sightings, officer tasks) use `stackedOnMobile()` — one card per row, label above
+value — instead of a table that scrolls sideways. Primary = petrol as explicit hex shades (Filament's
+`Color::generatePalette()` keeps only the hue and gave a vivid cyan with dark text).
 
 ## 7. Empty states, errors, offline
 - Heating with no data: "Šajā stāvadā vēl neviens nav ziņojis. Esiet pirmais — tas aizņem 30 sekundes."

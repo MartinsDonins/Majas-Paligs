@@ -68,6 +68,9 @@ final class LoginCompleter
         }
         $user->forceFill(['last_login_at' => now()])->save();
 
+        // AUTH-008: a login without a password, by an account that could have one → one calm "set a password" banner.
+        PasswordNudge::afterLogin($user, $method);
+
         // Round 2: a freshly verified e-mail may link the person's roster contacts (approved memberships only).
         if ($verifiedNow) {
             app(RosterLinker::class)->afterEmailVerified($user);

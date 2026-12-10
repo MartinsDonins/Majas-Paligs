@@ -97,6 +97,8 @@ final class VehicleResource extends Resource
     {
         return $table
             ->defaultSort('created_at', 'desc')
+            // R5 (UI-013): one card per row on a phone (label above value) instead of a table that scrolls sideways.
+            ->stackedOnMobile()
             ->modifyQueryUsing(fn (Builder $query) => $query->with('apartment:id,number'))
             ->columns([
                 // No plate data in the list (not even a fragment): alias + country only. The plate is shown by the

@@ -38,6 +38,21 @@ use Illuminate\View\Middleware\ShareErrorsFromSession;
  */
 final class PanelDefaults
 {
+    /** tokens.css --color-primary-50…700 plus derived steps; 600 (#0e6169) carries white text at 7:1. */
+    private const PETROL = [
+        50 => '#eef7f7',
+        100 => '#d7eeef',
+        200 => '#b3dee1',
+        300 => '#84c6cb',
+        400 => '#4ea6ae',
+        500 => '#13808a',
+        600 => '#0e6169',
+        700 => '#0b4f55',
+        800 => '#0a4247',
+        900 => '#08373b',
+        950 => '#042326',
+    ];
+
     public static function apply(Panel $panel): Panel
     {
         return $panel
@@ -64,12 +79,14 @@ final class PanelDefaults
                     ->url(static fn (): string => route('me.security')),
             ])
             ->colors([
-                'primary' => Color::generatePalette('#0B4F55'),
+                // R5 (UI-013): the brand petrol as real shades. generatePalette() keeps only the hue and gave a vivid
+                // cyan 600 (buttons cyan with dark text) — not the resident app's petrol (DESIGN-SYSTEM §2.1, §6.10).
+                'primary' => self::PETROL,
                 'gray' => Color::Stone,
                 'danger' => Color::generatePalette('#B42318'),
                 'warning' => Color::generatePalette('#A15C00'),
                 'success' => Color::generatePalette('#1E7A46'),
-                'info' => Color::generatePalette('#13808A'),
+                'info' => self::PETROL,
             ])
             ->font('Inter Variable', provider: LocalFontProvider::class)
             ->viteTheme('resources/css/filament/theme.css')

@@ -18,8 +18,10 @@
     </div>
 
     <header class="sticky top-0 z-30 border-b border-(--color-line) bg-(--color-bg)/95 backdrop-blur-sm">
-        {{-- 320px / senior mode / 200 % text (AC 16): the switcher shrinks (truncates) down to 7rem, then the bar wraps
-             onto two rows instead of pushing the language toggle off-screen (found by Browser/HeatingReportSmokeTest). --}}
+        {{-- 320px / senior mode / 200 % text (AC 16): the switcher shrinks (truncates) down to 5rem, then the bar wraps
+             onto two rows instead of pushing the language toggle off-screen (found by Browser/HeatingReportSmokeTest).
+             R5 (UI-013 b): one row on a 360–390 px phone for administrators too — the view switch shows only the view
+             you can switch TO below 640 px, and below 400 px just its icon (the house name gets the room). --}}
         <div class="shell-bar mx-auto flex min-h-[var(--topbar-h)] w-full max-w-[40rem] flex-wrap items-center justify-between gap-2 px-4 py-1">
             @if ($building)
                 <livewire:shell.building-switcher />
@@ -32,9 +34,8 @@
             {{-- "Iedzīvotāja skats | Admin skats" (FIRSTRUN-001): only for someone who can administer something. Pages
                  that are themselves admin screens in this shell (/admin chooser, platform house page) pass $view. --}}
             @if ($showViewSwitch)
-                {{-- Phones: its own full-width row under the house pill + LV/RU (three rows at 375 px otherwise). --}}
                 <x-ui.view-switch :current="$view" :building="$building ?? $viewBuilding" :resident-href="$residentHref"
-                                  class="order-last w-full sm:order-none sm:w-auto" />
+                                  phone-target-only narrow-icon-only />
             @endif
             <x-ui.language-toggle />
         </div>
@@ -43,6 +44,21 @@
     <main id="main" class="page {{ $building ? 'page-with-nav' : '' }}">
         @if (session('status') === 'no_admin_role')
             <x-ui.banner variant="info" class="mb-4">{{ __('admin.entry.no_role') }}</x-ui.banner>
+        @endif
+        @if (\App\Auth\PasswordNudge::visible(auth()->user()))
+            {{-- AUTH-008: once per login without a password; "Nerādīt vairs" is remembered for the account. --}}
+            <x-ui.banner variant="info" icon="key-round" class="mb-4" data-testid="password-nudge">
+                <p class="font-semibold">{{ __('me.password_nudge.title') }}</p>
+                <p class="text-sm">{{ __('me.password_nudge.body') }}</p>
+                <div class="mt-2 flex flex-wrap items-center gap-2">
+                    <a href="{{ route('me.security') }}#pw-h" class="btn btn-primary" data-testid="password-nudge-set">{{ __('me.password_nudge.action') }}</a>
+                    <form method="POST" action="{{ route('me.password_nudge.dismiss') }}">
+                        @csrf
+                        <input type="hidden" name="return" value="{{ \App\Support\SafeReturn::current() }}">
+                        <button type="submit" class="btn" data-testid="password-nudge-dismiss">{{ __('me.password_nudge.dismiss') }}</button>
+                    </form>
+                </div>
+            </x-ui.banner>
         @endif
         {{ $slot }}
         <x-ui.footer :building="$building" />

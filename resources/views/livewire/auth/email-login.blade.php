@@ -21,7 +21,7 @@
             </x-ui.field>
             <label class="choice font-normal">
                 <input type="checkbox" wire:model="remember" class="size-5 accent-(--color-accent)">
-                <span>{{ __('auth.remember') }}</span>
+                <span>{{ \App\Auth\RememberDefault::label(request()) }}</span>
             </label>
             <button type="submit" class="btn btn-primary btn-block" data-requires-online wire:loading.attr="disabled" wire:target="send">{{ __('auth.email.send') }}</button>
         </form>

@@ -6,6 +6,7 @@ use App\Livewire\Auth\EmailLogin;
 use App\Models\LoginToken;
 use App\Models\User;
 use App\Notifications\MagicLoginLink;
+use App\Notifications\NoAccountNotice;
 use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 
@@ -61,16 +62,46 @@ it('expires tokens after 15 minutes', function (): void {
     $this->assertGuest();
 });
 
-it('answers unknown e-mails identically and sends nothing', function (): void {
+it('answers unknown e-mails identically and mails them only a no-account notice', function (): void {
     makeUser('anna@example.test');
+    $users = User::query()->count();
 
     $known = Livewire::test(EmailLogin::class)->set('email', 'anna@example.test')->call('send');
     $unknown = Livewire::test(EmailLogin::class)->set('email', 'nobody@example.test')->call('send');
 
     $strip = fn (string $html) => preg_replace(['/wire:snapshot="[^"]*"/', '/wire:id="[^"]*"/', '/(anna|nobody)@example\.test/'], '', $html);
 
+    // The person at the keyboard learns nothing: the same screen for both addresses (no account enumeration).
     expect($strip($known->html()))->toBe($strip($unknown->html()));
     Notification::assertSentTimes(MagicLoginLink::class, 1);
+
+    // The MAILBOX of the unknown address learns how to join — no account, no token, no link that signs anyone in.
+    Notification::assertSentOnDemand(NoAccountNotice::class, function (NoAccountNotice $n, array $channels, object $notifiable): bool {
+        $mail = $n->toMail($notifiable);
+        $text = implode("\n", [...$mail->introLines, ...$mail->outroLines]);
+
+        return $notifiable->routes['mail'] === 'nobody@example.test'
+            && $mail->actionUrl === url('/join')
+            && ! str_contains($text, '#t=') && preg_match('/\d{3} ?\d{3}/', $text) !== 1;
+    });
+    Notification::assertSentOnDemandTimes(NoAccountNotice::class, 1);
+    expect(User::query()->count())->toBe($users)
+        ->and(LoginToken::query()->count())->toBe(1);
+});
+
+it('sends the no-account notice under the same per-address budget as a login link', function (): void {
+    for ($i = 0; $i < 4; $i++) {
+        Livewire::test(EmailLogin::class)->set('email', 'nobody@example.test')->call('send');
+    }
+
+    Notification::assertSentOnDemandTimes(NoAccountNotice::class, 3);
+});
+
+it('writes the no-account notice in the language of the login page', function (): void {
+    app()->setLocale('ru');
+    Livewire::test(EmailLogin::class)->set('email', 'nobody@example.test')->call('send');
+
+    Notification::assertSentOnDemand(NoAccountNotice::class, fn (NoAccountNotice $n): bool => $n->locale === 'ru');
 });
 
 it('throttles 3 requests per 15 minutes per e-mail', function (): void {
