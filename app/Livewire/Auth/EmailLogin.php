@@ -7,6 +7,7 @@ namespace App\Livewire\Auth;
 use App\Auth\LoginCompleter;
 use App\Auth\MagicLinkService;
 use App\Auth\PendingCodeStep;
+use App\Auth\RememberDefault;
 use App\Livewire\Concerns\AssertsPasskey;
 use App\Models\Passkey;
 use App\Models\User;
@@ -36,6 +37,7 @@ final class EmailLogin extends Component
 
     public function mount(): void
     {
+        $this->remember = RememberDefault::for(request());
         $this->email = (string) session('login_email', '');
         $this->sent = in_array(session('status'), ['code_invalid'], true) && $this->email !== '';
 

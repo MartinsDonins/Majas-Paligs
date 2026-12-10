@@ -255,6 +255,27 @@ Review fixes 0.0.12:
 - **Remember-me:** `getAuthPassword()` stays `passwordless:{id}` for every account, so the remember cookie and
   Filament's `AuthenticateSession` never depend on the password hash; invalidation is the epoch bump + token rotation.
 
+### Round 5 polish (UI-013, AUTH-008)
+- **E-mail login for an address without an account** (owner report: "nothing came"): logging in never creates an
+  account (only `/join` with an invite code, a team invitation or `majas:platform-admin` do). The screen stays the same
+  for every address ("Nosūtījām vēstuli uz šo adresi…"), so whoever types an address still learns nothing; the MAILBOX
+  of an unknown address now gets `NoAccountNotice` ("ar šo e-pastu vēl nevar ieiet — pievienojieties ar kodu no
+  pastkastītes vēstules", a link to `/join`, no token, no code, no house). It goes out through the same synchronous path
+  and the same budgets as a login mail (3 per address / 15 min, 10 per IP / h), which also removes the old timing tell
+  (known address = SMTP round trip, unknown = instant). Spam exposure per address is the same as for an existing
+  account. `MagicLinkTest`.
+- **"Atcerēties šo telefonu" default** (`App\Auth\RememberDefault`, every way in: password, e-mail code / link, PIN,
+  password reset, `/join`, team invitation): ticked on a phone / tablet (`Sec-CH-UA-Mobile: ?1` or a phone / tablet
+  User-Agent), NOT ticked on a computer or an unknown device ("Atcerēties šo datoru"), which is more often shared. The
+  person can change it; a pending e-mail code keeps the choice made before. `RememberDefaultTest`.
+- **PIN timing:** `PinHasher::dummyVerify` now keeps one cached dummy Argon2id hash per cost setting (like
+  `PasswordHasher`); before, an unknown / locked handle paid a fresh hash + a verify against a wrong PIN's single
+  verify.
+- **Password nudge (AUTH-008):** after a login without a password, an account with a verified e-mail and no password
+  sees one banner "Iestatiet paroli, lai turpmāk ieietu ātrāk" → "Ieeja un drošība" (session flag per login; "Nerādīt
+  vairs" = `users.password_nudge_dismissed_at`, a UI preference: in the GDPR export, nulled on erasure). Dismissal is a
+  CSRF-protected POST; it changes nothing about how the account signs in. PIN-only accounts never see it.
+
 ### Team invitations (0.0.26, ADMIN-006, ROUND2-SPEC §2)
 - `role_invitations` (tenant): the invitee's e-mail only as APP_KEY ciphertext (shown to building_admin), an HMAC
   (`Keys::identifier`, label `role-invite:`) for matching and a masked hint; the 32-byte token only as SHA-256. The

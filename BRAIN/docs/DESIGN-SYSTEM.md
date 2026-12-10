@@ -177,7 +177,9 @@ Icons: Lucide (stroke 2, 20/24px) via blade-lucide-icons + custom radiator, rise
    "CoreDigify — konta drošība", two links to the full LV/RU notices); role: Īpašnieks / Īrnieks / Ģimenes loceklis.
    If the house is not yet open (gate L-core): calm "Šī māja vēl nav atvērta pieteikšanai — mēģiniet vēlāk".
 4. **Access method:** "Ar e-pastu" (explains why, no name needed) or "Bez e-pasta — ar PIN" (6 big digits; "Mans
-   PIN" card hint; an easy PIN like 123456 or a birth date gets the calm "Šis PIN ir pārāk viegli uzminams" message). "Atcerēties šo telefonu" on by default. Then "Gaida apstiprinājumu — parasti 1–2 dienas" with
+   PIN" card hint; an easy PIN like 123456 or a birth date gets the calm "Šis PIN ir pārāk viegli uzminams" message). "Atcerēties šo telefonu" on by default on a phone / tablet;
+   on a computer it reads "Atcerēties šo datoru" and starts unticked (shared computers; R5, `App\Auth\RememberDefault`,
+   the same rule on every way in). Then "Gaida apstiprinājumu — parasti 1–2 dienas" with
    read-only heating/outage access, and an illustrated "Pievienot ikonu ekrānam" guide (Android 3-dot menu / iOS share).
    Notification permission is asked only after the first successful report.
 

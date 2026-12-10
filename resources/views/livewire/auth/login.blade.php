@@ -24,7 +24,7 @@
         <input type="hidden" name="remember" value="0">
         <label class="choice font-normal">
             <input type="checkbox" name="remember" value="1" @checked($remember) class="size-5 accent-(--color-accent)">
-            <span>{{ __('auth.remember') }}</span>
+            <span>{{ \App\Auth\RememberDefault::label(request()) }}</span>
         </label>
         <button type="submit" class="btn btn-primary btn-block" data-requires-online>{{ __('auth.login') }}</button>
         <a href="{{ route('login.forgot') }}" class="btn-link self-center" data-testid="forgot-link">{{ __('auth.password.forgot') }}</a>

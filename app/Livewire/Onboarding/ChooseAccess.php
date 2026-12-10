@@ -7,6 +7,7 @@ namespace App\Livewire\Onboarding;
 use App\Auth\LoginHandleGenerator;
 use App\Auth\MagicLinkService;
 use App\Auth\PinAuthService;
+use App\Auth\RememberDefault;
 use App\Auth\SessionEpoch;
 use App\Auth\WeakPinRule;
 use App\Models\User;
@@ -49,6 +50,8 @@ final class ChooseAccess extends Component
 
     public function mount(InviteResolver $resolver): void
     {
+        $this->remember = RememberDefault::for(request());
+
         if (auth()->check()) {
             $this->redirectRoute('join.role');
 

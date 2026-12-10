@@ -6,6 +6,7 @@ namespace App\Livewire\Auth;
 
 use App\Auth\LoginCompleter;
 use App\Auth\PinAuthService;
+use App\Auth\RememberDefault;
 use App\Livewire\Concerns\AssertsPasskey;
 use App\Models\Passkey;
 use App\Models\User;
@@ -37,6 +38,11 @@ final class PinLogin extends Component
     public bool $cooldown = false;
 
     public int $cooldownMinutes = 0;
+
+    public function mount(): void
+    {
+        $this->remember = RememberDefault::for(request());
+    }
 
     public function login(PinAuthService $pins, LoginCompleter $completer): ?RedirectResponse
     {

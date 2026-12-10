@@ -7,6 +7,7 @@ namespace App\Livewire\Auth;
 use App\Auth\LoginCompleter;
 use App\Auth\PasswordAuthService;
 use App\Auth\PasswordResetService;
+use App\Auth\RememberDefault;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Livewire\Attributes\Layout;
@@ -35,6 +36,11 @@ final class ResetPassword extends Component
     public string $password_confirmation = '';
 
     public bool $remember = true;
+
+    public function mount(): void
+    {
+        $this->remember = RememberDefault::for(request());
+    }
 
     public function open(PasswordResetService $resets, #[\SensitiveParameter] string $token = ''): void
     {

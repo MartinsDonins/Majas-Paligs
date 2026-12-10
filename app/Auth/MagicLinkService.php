@@ -9,16 +9,18 @@ use App\Models\LoginToken;
 use App\Models\User;
 use App\Notifications\Alerts;
 use App\Notifications\MagicLoginLink;
+use App\Notifications\NoAccountNotice;
 use App\Support\Identifiers;
 use App\Support\Keys;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\RateLimiter;
 
 /**
  * E-mail login (PLANNING §4.5, AUTH-001): a magic link `/login/confirm#t=TOKEN` (fragment — never reaches the
  * server log; GET shows a confirm page, POST logs in so mail scanners cannot burn it) plus a 6-digit code in
  * the same mail (iOS PWA cookie jar). Tokens are hashed, single-use and expire in 15 min. The response for an
- * unknown e-mail is identical (nothing is sent). Wrong codes are also counted per account across tokens
+ * unknown e-mail is identical (its mailbox gets a NoAccountNotice instead of a link). Wrong codes are also counted per account across tokens
  * (10 / 24 h, shared with step-up codes) — after that only the link works.
  */
 class MagicLinkService
@@ -35,7 +37,9 @@ class MagicLinkService
 
     /**
      * Issue a login link + code for an existing account. Returns nothing the caller could use to tell whether
-     * the account exists.
+     * the account exists. An address WITHOUT an account gets a "no account yet — join with the code from your mailbox
+     * letter" mail instead (NoAccountNotice, R5): never an account, a link or a code. Logging in never creates an account
+     * — only /join (invite code), a team invitation or the platform console do (docs/SECURITY.md "E-mail login").
      */
     public function request(string $email, ?string $ip): void
     {
@@ -43,6 +47,8 @@ class MagicLinkService
         $user = User::query()->where('email', $email)->whereNull('anonymised_at')->first();
 
         if ($user === null) {
+            Notification::route('mail', $email)->notify((new NoAccountNotice)->locale(app()->getLocale()));
+
             return;
         }
 

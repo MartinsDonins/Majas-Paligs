@@ -61,7 +61,7 @@
                 </x-ui.field>
                 <label class="choice font-normal">
                     <input type="checkbox" wire:model="remember" class="size-5 shrink-0 accent-(--color-accent)">
-                    <span>{{ __('auth.remember') }}</span>
+                    <span>{{ \App\Auth\RememberDefault::label(request()) }}</span>
                 </label>
                 <button type="submit" class="btn btn-primary btn-block" data-requires-online wire:loading.attr="disabled" data-testid="invite-verify">{{ __('common.continue') }}</button>
                 <button type="button" class="btn-link" wire:click="sendCode">{{ __('team.accept.resend_code') }}</button>

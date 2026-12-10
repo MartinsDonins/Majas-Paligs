@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Livewire\Team;
 
 use App\Auth\LoginCompleter;
+use App\Auth\RememberDefault;
 use App\Enums\BuildingRoleType;
 use App\Http\Middleware\SetLocale;
 use App\Livewire\Me\PasskeyOffer;
@@ -70,6 +71,7 @@ final class AcceptInvite extends Component
 
     public function mount(TeamInvitationService $service): void
     {
+        $this->remember = RememberDefault::for(request());
         $invitation = $this->remembered($service);
 
         if ($invitation !== null) {

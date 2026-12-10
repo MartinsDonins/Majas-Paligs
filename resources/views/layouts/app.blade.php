@@ -45,6 +45,21 @@
         @if (session('status') === 'no_admin_role')
             <x-ui.banner variant="info" class="mb-4">{{ __('admin.entry.no_role') }}</x-ui.banner>
         @endif
+        @if (\App\Auth\PasswordNudge::visible(auth()->user()))
+            {{-- AUTH-008: once per login without a password; "Nerādīt vairs" is remembered for the account. --}}
+            <x-ui.banner variant="info" icon="key-round" class="mb-4" data-testid="password-nudge">
+                <p class="font-semibold">{{ __('me.password_nudge.title') }}</p>
+                <p class="text-sm">{{ __('me.password_nudge.body') }}</p>
+                <div class="mt-2 flex flex-wrap items-center gap-2">
+                    <a href="{{ route('me.security') }}#pw-h" class="btn btn-primary" data-testid="password-nudge-set">{{ __('me.password_nudge.action') }}</a>
+                    <form method="POST" action="{{ route('me.password_nudge.dismiss') }}">
+                        @csrf
+                        <input type="hidden" name="return" value="{{ \App\Support\SafeReturn::current() }}">
+                        <button type="submit" class="btn" data-testid="password-nudge-dismiss">{{ __('me.password_nudge.dismiss') }}</button>
+                    </form>
+                </div>
+            </x-ui.banner>
+        @endif
         {{ $slot }}
         <x-ui.footer :building="$building" />
     </main>
