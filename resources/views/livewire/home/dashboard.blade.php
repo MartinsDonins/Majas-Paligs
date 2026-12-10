@@ -63,9 +63,11 @@
                 @endif
             @else
                 <div class="card grid content-start gap-2" data-testid="tile-locked-{{ $tile['key'] }}" data-reason="{{ $tile['reason'] }}">
-                    {{-- Icon above the title: next to it, "Stāvvieta" broke mid-word at 320 px. --}}
+                    {{-- Icon above the title: next to it, "Stāvvieta" broke mid-word at 320 px. The title keeps the page's
+                         reflow rule (overflow-wrap: anywhere): RU "Вода и отключения" in senior mode at 200 % text is wider
+                         than half a 320 px screen and used to push the whole page sideways (0.0.38). --}}
                     <x-lucide-lock class="size-6 text-(--color-fg-muted)" aria-hidden="true" />
-                    <p class="font-semibold [overflow-wrap:normal]">{{ __('start.module.'.$tile['key']) }}</p>
+                    <p class="font-semibold">{{ __('start.module.'.$tile['key']) }}</p>
                     <p class="text-sm muted">{{ __('start.locked.'.$tile['reason'].'.short') }}</p>
                     @if (isset($fixUrls[$tile['key']]) && $tile['reason'] !== 'house_closed')
                         <a href="{{ $fixUrls[$tile['key']] }}" class="text-sm font-semibold">{{ __('start.locked.'.$tile['reason'].'.fix') }}</a>
