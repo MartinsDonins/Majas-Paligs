@@ -72,5 +72,5 @@ it('lays out at 320px without sideways scroll or a11y violations', function (str
     if ($scale === 100) {
         $page->assertNoAccessibilityIssues();
     }
-    $page->screenshot(filename: 'layout-'.trim(str_replace('/', '-', $path), '-').'-'.$locale.'-'.$density.'-'.$scale);
+    $page->screenshot(filename: 'layout-'.trim((string) preg_replace('/[^A-Za-z0-9_-]+/', '-', $path), '-').'-'.$locale.'-'.$density.'-'.$scale);
 })->with('screens')->with('modes');
